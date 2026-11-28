@@ -562,10 +562,14 @@ public final class MainActivity extends Activity {
         return screen;
     }
 
-    /** Persistent short explanation under the source row; stays visible with results. */
+    /**
+     * Persistent short explanation under the source row; stays visible with results.
+     * Portrait stacks the label over a full-width, left-aligned sentence; landscape keeps one line.
+     */
     private View buildHowItWorks() {
+        boolean inline = getResources().getBoolean(R.bool.minerva_how_inline);
         LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setOrientation(inline ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
         row.setPaddingRelative(px(R.dimen.minerva_helper_padding_start), 0, 0, 0);
         // TalkBack reads label and sentence together as one stop.
         row.setScreenReaderFocusable(true);
@@ -573,12 +577,17 @@ public final class MainActivity extends Activity {
         TextView label = text(R.style.TextAppearance_Minerva_Label);
         label.setText(R.string.how_label);
         LinearLayout.LayoutParams labelParams = wrap();
-        labelParams.setMarginEnd(px(R.dimen.minerva_small_gap));
+        if (inline) {
+            labelParams.setMarginEnd(px(R.dimen.minerva_small_gap));
+        }
         row.addView(label, labelParams);
 
         TextView body = text(R.style.TextAppearance_Minerva_HowBody);
         body.setText(R.string.how_body);
-        row.addView(body, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        row.addView(body, inline
+                ? new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                : marginTop(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT), px(R.dimen.minerva_how_label_gap)));
         return row;
     }
 

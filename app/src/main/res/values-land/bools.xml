@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Landscape has the width for label and sentence on one line, and little height to spare. -->
+    <bool name="minerva_how_inline">true</bool>
+</resources>

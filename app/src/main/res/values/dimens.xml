@@ -9,7 +9,9 @@
     <dimen name="minerva_search_gap">12dp</dimen>
     <dimen name="minerva_input_padding_start">16dp</dimen>
     <dimen name="minerva_helper_padding_start">4dp</dimen>
-    <dimen name="minerva_how_gap">6dp</dimen>
+    <!-- Portrait: the how-it-works block sits a step apart from the source line; its label stacks over the sentence. -->
+    <dimen name="minerva_how_gap">12dp</dimen>
+    <dimen name="minerva_how_label_gap">4dp</dimen>
     <dimen name="minerva_list_fade">16dp</dimen>
     <dimen name="minerva_results_header_gap">10dp</dimen>
     <dimen name="minerva_state_gap">16dp</dimen>
