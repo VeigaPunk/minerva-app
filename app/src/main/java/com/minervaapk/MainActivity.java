@@ -532,6 +532,8 @@ public final class MainActivity extends Activity {
 
         TextView tagline = text(R.style.TextAppearance_Minerva_Subtitle);
         tagline.setText(R.string.tagline);
+        // Short windows keep their height for results; the how-it-works row below still explains the app.
+        tagline.setVisibility(compactHeight ? View.GONE : View.VISIBLE);
         column.addView(tagline, marginTop(wrap(), px(R.dimen.minerva_tagline_gap)));
 
         column.addView(buildSegments(), marginTop(
@@ -547,6 +549,10 @@ public final class MainActivity extends Activity {
         helperText.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         column.addView(helperText, marginTop(wrap(), px(R.dimen.minerva_small_gap)));
 
+        column.addView(buildHowItWorks(), marginTop(
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT),
+                px(R.dimen.minerva_how_gap)));
+
         FrameLayout body = new FrameLayout(this);
         body.addView(buildResultsList(), matchParent());
         body.addView(buildStatePanel(), matchParent());
@@ -554,6 +560,26 @@ public final class MainActivity extends Activity {
         bodyParams.topMargin = px(R.dimen.minerva_section_gap);
         column.addView(body, bodyParams);
         return screen;
+    }
+
+    /** Persistent short explanation under the source row; stays visible with results. */
+    private View buildHowItWorks() {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setPaddingRelative(px(R.dimen.minerva_helper_padding_start), 0, 0, 0);
+        // TalkBack reads label and sentence together as one stop.
+        row.setScreenReaderFocusable(true);
+
+        TextView label = text(R.style.TextAppearance_Minerva_Label);
+        label.setText(R.string.how_label);
+        LinearLayout.LayoutParams labelParams = wrap();
+        labelParams.setMarginEnd(px(R.dimen.minerva_small_gap));
+        row.addView(label, labelParams);
+
+        TextView body = text(R.style.TextAppearance_Minerva_HowBody);
+        body.setText(R.string.how_body);
+        row.addView(body, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        return row;
     }
 
     private View buildSegments() {
@@ -612,7 +638,7 @@ public final class MainActivity extends Activity {
 
         ImageButton search = new ImageButton(this, null, 0, 0);
         search.setImageResource(R.drawable.ic_search);
-        search.setImageTintList(ColorStateList.valueOf(getColor(R.color.minerva_on_sage)));
+        search.setImageTintList(ColorStateList.valueOf(getColor(R.color.minerva_on_accent)));
         search.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
         search.setBackgroundResource(R.drawable.btn_search);
         int iconPadding = px(R.dimen.minerva_search_icon_padding);
@@ -670,8 +696,8 @@ public final class MainActivity extends Activity {
                 Gravity.CENTER_HORIZONTAL));
 
         // Owl medallion: the adaptive-icon foreground carries ~18% transparent margin, so the
-        // art is drawn larger than the disc and clipped to it. Ink owl needs the paper disc in
-        // dark mode too.
+        // art is drawn larger than the disc and clipped to it. The dark-ink owl sits on a white
+        // disc, the one light spot on the black canvas.
         FrameLayout disc = new FrameLayout(this);
         disc.setBackgroundResource(R.drawable.bg_owl_disc);
         disc.setClipToOutline(true);
@@ -687,7 +713,7 @@ public final class MainActivity extends Activity {
 
         spinner = new ProgressBar(this);
         spinner.setIndeterminate(true);
-        spinner.setIndeterminateTintList(ColorStateList.valueOf(getColor(R.color.minerva_sage)));
+        spinner.setIndeterminateTintList(ColorStateList.valueOf(getColor(R.color.minerva_ink_secondary)));
         spinner.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         int spinnerSize = px(R.dimen.minerva_spinner);
         stateColumn.addView(spinner, new LinearLayout.LayoutParams(spinnerSize, spinnerSize));
@@ -751,7 +777,7 @@ public final class MainActivity extends Activity {
         holder.download.setText(R.string.download);
         holder.download.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_download, 0, 0, 0);
         holder.download.setCompoundDrawablePadding(px(R.dimen.minerva_download_icon_gap));
-        holder.download.setCompoundDrawableTintList(ColorStateList.valueOf(getColor(R.color.minerva_on_sage_tint)));
+        holder.download.setCompoundDrawableTintList(ColorStateList.valueOf(getColor(R.color.minerva_ink)));
         holder.download.setOnClickListener(downloadClick);
         LinearLayout.LayoutParams downloadParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, px(R.dimen.minerva_download_height));

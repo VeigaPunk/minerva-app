@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Dark parent and light (ivory) system-bar icons; Theme.MinervaApk inherits the rest. -->
+    <!-- Same as values/: dark parent and light system-bar icons in every mode. -->
     <style name="Base.Theme.MinervaApk" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowLightNavigationBar">false</item>
