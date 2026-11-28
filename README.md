@@ -1,4 +1,4 @@
-# [Minerva APK — Download the APK](https://github.com/VeigaPunk/minervaapk/releases/latest)
+# [Minerva APK 1.1 — Download the OLED release](https://github.com/VeigaPunk/minervaapk/releases/tag/v1.1-oled)
 
 **A small, quiet way to find something good to read.**
 
@@ -6,7 +6,7 @@ No account. No sign-up. No AI assistant in the middle.
 
 ## Install
 
-1. **[Download Minerva APK](https://github.com/VeigaPunk/minervaapk/releases/latest)**. This is a private prototype, so you may need to sign in to GitHub first.
+1. **[Open the release page](https://github.com/VeigaPunk/minervaapk/releases/tag/v1.1-oled)** and download **Minerva-APK-1.1.apk**. Sign in to GitHub if needed.
 2. Open the APK on your Android phone and allow installation from your browser or file manager if asked.
 3. Open **Minerva APK** and search.
 
