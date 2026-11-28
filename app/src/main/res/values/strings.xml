@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Minerva APK</string>
+    <string name="tagline">Books &amp; papers, without the clutter.</string>
+
+    <string name="category_books">Books</string>
+    <string name="category_papers">Papers</string>
+
+    <string name="search_hint_books">Title or author</string>
+    <string name="search_hint_papers">Topic, arXiv ID or DOI</string>
+    <string name="search_action">Search</string>
+    <string name="source_books">From Project Gutenberg · public-domain EPUB</string>
+    <string name="source_papers">From arXiv · open-access PDF</string>
+    <string name="empty_query">Type a title, author or topic first.</string>
+
+    <string name="welcome_title">Find your next read.</string>
+    <string name="welcome_body">Public-domain books and arXiv papers, saved to Downloads.</string>
+    <string name="welcome_hint_books">Try “Middlemarch” or “Jane Austen”.</string>
+    <string name="welcome_hint_papers">Try “diffusion models” or 1706.03762.</string>
+
+    <string name="loading_books">Searching Project Gutenberg…</string>
+    <string name="loading_papers">Searching arXiv…</string>
+
+    <string name="empty_title">Nothing found</string>
+    <string name="empty_body_books">No public-domain EPUBs matched “%1$s”. Try a surname or a shorter title.</string>
+    <string name="empty_body_papers">No arXiv papers matched “%1$s”. Try fewer words or an arXiv ID.</string>
+
+    <string name="error_title">Search didn’t finish</string>
+    <string name="error_fallback">Check your connection and try again.</string>
+    <string name="retry">Try again</string>
+
+    <string name="results_label">Results</string>
+    <plurals name="results_count">
+        <item quantity="one">%1$d match</item>
+        <item quantity="other">%1$d matches</item>
+    </plurals>
+
+    <string name="untitled">Untitled</string>
+    <string name="meta_separator">\u0020·\u0020</string>
+    <string name="download">Download</string>
+    <string name="download_description">Download %1$s</string>
+    <string name="download_started">Download started · Downloads</string>
+    <string name="download_unsupported">Couldn’t start this download. Check that Download Manager is enabled, or try another result.</string>
+    <string name="download_unavailable">Downloads unavailable. Check storage and that Download Manager is enabled, then retry.</string>
+</resources>

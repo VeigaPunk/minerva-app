@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <style name="Base.Theme.MinervaApk" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+
+    <style name="Theme.MinervaApk" parent="Base.Theme.MinervaApk">
+        <item name="android:windowBackground">@color/minerva_canvas</item>
+        <item name="android:colorBackground">@color/minerva_canvas</item>
+        <item name="android:colorPrimary">@color/minerva_canvas</item>
+        <item name="android:colorPrimaryDark">@color/minerva_canvas</item>
+        <item name="android:colorAccent">@color/minerva_sage</item>
+        <item name="android:colorControlActivated">@color/minerva_sage</item>
+        <item name="android:colorControlHighlight">@color/minerva_ripple</item>
+        <item name="android:textColorPrimary">@color/minerva_ink</item>
+        <item name="android:textColorSecondary">@color/minerva_ink_secondary</item>
+        <item name="android:textColorHint">@color/minerva_ink_muted</item>
+        <item name="android:textColorHighlight">@color/minerva_sage_tint</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarDividerColor">@android:color/transparent</item>
+        <item name="android:enforceStatusBarContrast">false</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+    </style>
+
+    <!-- Typography: one sans family, two weights, ink on paper. -->
+    <style name="TextAppearance.Minerva.Brand" parent="">
+        <item name="android:textSize">@dimen/minerva_text_brand</item>
+        <item name="android:textColor">@color/minerva_ink</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:letterSpacing">-0.015</item>
+    </style>
+
+    <style name="TextAppearance.Minerva.Subtitle" parent="">
+        <item name="android:textSize">@dimen/minerva_text_subtitle</item>
+        <item name="android:textColor">@color/minerva_ink_secondary</item>
+        <item name="android:fontFamily">sans-serif</item>
+    </style>
+
+    <style name="TextAppearance.Minerva.Input" parent="">
+        <item name="android:textSize">@dimen/minerva_text_input</item>
+        <item name="android:textColor">@color/minerva_ink</item>
+        <item name="android:textColorHint">@color/minerva_ink_muted</item>
+        <item name="android:fontFamily">sans-serif</item>
+    </style>
+
+    <style name="TextAppearance.Minerva.Segment" parent="">
+        <item name="android:textSize">@dimen/minerva_text_segment</item>
+        <item name="android:textColor">@color/minerva_ink_secondary</item>
+        <item name="android:fontFamily">sans-serif</item>
+    </style>
+
+    <style name="TextAppearance.Minerva.Segment.Selected">
+        <item name="android:textColor">@color/minerva_ink</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+
+    <style name="TextAppearance.Minerva.Helper" parent="">
+        <item name="android:textSize">@dimen/minerva_text_helper</item>
+        <item name="android:textColor">@color/minerva_ink_muted</item>
+        <item name="android:fontFamily">sans-serif</item>
+    </style>
+
+    <style name="TextAppearance.Minerva.Helper.Error">
+        <item name="android:textColor">@color/minerva_error</item>
+    </style>
+
+    <style name="TextAppearance.Minerva.StateTitle" parent="">
+        <item name="android:textSize">@dimen/minerva_text_state_title</item>
+        <item name="android:textColor">@color/minerva_ink</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:letterSpacing">-0.01</item>
+    </style>
+
+    <style name="TextAppearance.Minerva.StateBody" parent="">
+        <item name="android:textSize">@dimen/minerva_text_state_body</item>
+        <item name="android:textColor">@color/minerva_ink_secondary</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:lineSpacingMultiplier">1.15</item>
+    </style>
+
+    <style name="TextAppearance.Minerva.StateHint" parent="TextAppearance.Minerva.StateBody">
+        <item name="android:textSize">@dimen/minerva_text_helper</item>
+        <item name="android:textColor">@color/minerva_ink_muted</item>
+    </style>
+
+    <style name="TextAppearance.Minerva.Label" parent="">
+        <item name="android:textSize">@dimen/minerva_text_label</item>
+        <item name="android:textColor">@color/minerva_ink_muted</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:letterSpacing">0.08</item>
+        <item name="android:textAllCaps">true</item>
+    </style>
+
+    <style name="TextAppearance.Minerva.CardTitle" parent="">
+        <item name="android:textSize">@dimen/minerva_text_card_title</item>
+        <item name="android:textColor">@color/minerva_ink</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:lineSpacingMultiplier">1.1</item>
+    </style>
+
+    <style name="TextAppearance.Minerva.CardBody" parent="">
+        <item name="android:textSize">@dimen/minerva_text_card_body</item>
+        <item name="android:textColor">@color/minerva_ink_secondary</item>
+        <item name="android:fontFamily">sans-serif</item>
+    </style>
+
+    <style name="TextAppearance.Minerva.CardMeta" parent="">
+        <item name="android:textSize">@dimen/minerva_text_card_meta</item>
+        <item name="android:textColor">@color/minerva_ink_muted</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:letterSpacing">0.04</item>
+    </style>
+
+    <style name="TextAppearance.Minerva.Button" parent="">
+        <item name="android:textSize">@dimen/minerva_text_button</item>
+        <item name="android:textColor">@color/minerva_on_sage_tint</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:letterSpacing">0.01</item>
+    </style>
+</resources>
