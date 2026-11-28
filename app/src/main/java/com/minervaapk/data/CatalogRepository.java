@@ -105,6 +105,8 @@ public final class CatalogRepository {
             error = "The catalog returned an unreadable response. Try again later.";
         } catch (IOException | SecurityException failure) {
             error = "Could not reach the catalog. Check your connection and try again.";
+        } catch (RuntimeException | StackOverflowError unexpected) {
+            error = "The catalog returned an unreadable response. Try again later.";
         }
         // A cancel/new search and callback delivery must have one total order. The
         // activity's callback posts to its UI thread; it must not wait for it here.

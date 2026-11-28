@@ -7,7 +7,7 @@ A standalone Android prototype for finding books and academic papers without an 
 ## App
 
 - **Name / package:** Minerva APK / `com.minervaapk`
-- **Devices:** Android 7.0 (API 24) or newer
+- **Devices:** Android 10 (API 29) or newer
 - **Interface:** one search field, Books / Papers tabs, compact results, direct download actions
 - **Books:** public-domain EPUBs from Project Gutenberg, indexed by [Gutendex](https://gutendex.com/)
 - **Papers:** PDFs from the [arXiv API](https://info.arxiv.org/help/api/index.html), with [Semantic Scholar](https://api.semanticscholar.org/api-docs/) open-access PDF links for DOI queries not found on arXiv
@@ -30,7 +30,7 @@ Install `app/build/outputs/apk/debug/app-debug.apk`. A debug APK is signed by An
 
 ## Privacy
 
-Minerva APK sends search terms to Gutendex or arXiv and requests the selected file from its source. It stores no search history and requires only the Android Internet permission. Downloads are managed by the operating system. It has no analytics, account, tracking, or custom server.
+Minerva APK sends search terms to Gutendex, arXiv, or (for an unresolved DOI) Semantic Scholar. It requests the selected file from its announced HTTPS URL. It stores no search history and requires only the Android Internet permission. Downloads are managed by the operating system. It has no analytics, account, tracking, or custom server.
 
 Portable behavior from AaronPlug is reimplemented for native Android: direct arXiv/DOI lookups and direct document downloads. Reference source is Unlicense/public-domain. Launcher-icon bytes are copied unchanged from the supplied Wisdom Owl Android resource pack.
 

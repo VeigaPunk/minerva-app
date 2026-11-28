@@ -5,6 +5,9 @@
     <color name="minerva_surface">#FFFFFFFF</color>
     <color name="minerva_track">#FFEDE9DE</color>
     <color name="minerva_hairline">#FFE2DDCF</color>
+    <!-- Selected segment must read as raised above the track in both themes. -->
+    <color name="minerva_segment_selected">#FFFFFFFF</color>
+    <color name="minerva_segment_outline">#FFE2DDCF</color>
     <color name="minerva_ink">#FF1B1B18</color>
     <color name="minerva_ink_secondary">#FF57544B</color>
     <color name="minerva_ink_muted">#FF6B675D</color>

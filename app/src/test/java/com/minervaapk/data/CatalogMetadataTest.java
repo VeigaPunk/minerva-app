@@ -28,7 +28,7 @@ public class CatalogMetadataTest {
         }
         assertNull(CatalogUrls.doi("words 10.1234/a"));
         URI s2 = CatalogUrls.semanticScholar("10.1234/A+B?C#D");
-        assertEquals("/graph/v1/paper/DOI:10.1234%2FA%2BB%3FC%23D", s2.getRawPath());
+        assertEquals("/graph/v1/paper/DOI:10.1234/A%2BB%3FC%23D", s2.getRawPath());
         assertEquals("fields=paperId,title,authors.name,year,externalIds,openAccessPdf", s2.getRawQuery());
     }
 

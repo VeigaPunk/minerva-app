@@ -60,8 +60,16 @@ public final class CatalogUrls {
     }
 
     static URI semanticScholar(String doi) {
+        StringBuilder segments = new StringBuilder(doi.length());
+        for (String segment : doi.split("/", -1)) {
+            if (segment.isEmpty() || segment.equals(".") || segment.equals("..")) {
+                throw new IllegalArgumentException("DOI is not a valid path identifier.");
+            }
+            if (segments.length() != 0) segments.append('/');
+            segments.append(form(segment).replace("+", "%20"));
+        }
         return URI.create("https://api.semanticscholar.org/graph/v1/paper/DOI:"
-                + form(doi).replace("+", "%20") + "?fields=paperId,title,authors.name,year,externalIds,openAccessPdf");
+                + segments + "?fields=paperId,title,authors.name,year,externalIds,openAccessPdf");
     }
 
     private static boolean allowedHost(String host, Source source) {

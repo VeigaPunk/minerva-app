@@ -5,6 +5,8 @@
     <color name="minerva_surface">#FF1E201B</color>
     <color name="minerva_track">#FF23261F</color>
     <color name="minerva_hairline">#FF33372E</color>
+    <color name="minerva_segment_selected">#FF353A30</color>
+    <color name="minerva_segment_outline">#FF4A5043</color>
     <color name="minerva_ink">#FFEEEBE2</color>
     <color name="minerva_ink_secondary">#FFB9B5AA</color>
     <color name="minerva_ink_muted">#FF8F8B80</color>

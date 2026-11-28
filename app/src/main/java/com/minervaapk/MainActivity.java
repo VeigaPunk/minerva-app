@@ -63,6 +63,8 @@ public final class MainActivity extends Activity {
     /** Loading text waits this long before fading in, so fast answers never flash a spinner. */
     private static final long LOADING_REVEAL_DELAY_MS = 180L;
     private static final long STATE_FADE_MS = 160L;
+    /** Below this window height (phone landscape, split screen) the state panel drops the owl. */
+    private static final int COMPACT_HEIGHT_DP = 480;
 
     private enum ScreenState { WELCOME, LOADING, RESULTS, EMPTY, ERROR }
 
@@ -79,6 +81,7 @@ public final class MainActivity extends Activity {
     private String errorMessage = "";
     /** Bumped on every new search or cancel; callbacks carrying an older value are dropped. */
     private int searchGeneration;
+    private boolean compactHeight;
 
     private View root;
     private EditText queryField;
@@ -103,6 +106,7 @@ public final class MainActivity extends Activity {
         repository = new CatalogRepository();
         downloads = new DownloadDispatcher(getApplicationContext());
         adapter = new WorkAdapter();
+        compactHeight = getResources().getConfiguration().screenHeightDp < COMPACT_HEIGHT_DP;
 
         setContentView(buildScreen());
         enableEdgeToEdge();
@@ -294,7 +298,7 @@ public final class MainActivity extends Activity {
             return;
         }
 
-        owlDisc.setVisibility(next == ScreenState.WELCOME ? View.VISIBLE : View.GONE);
+        owlDisc.setVisibility(next == ScreenState.WELCOME && !compactHeight ? View.VISIBLE : View.GONE);
         spinner.setVisibility(next == ScreenState.LOADING ? View.VISIBLE : View.GONE);
         retryButton.setVisibility(next == ScreenState.ERROR ? View.VISIBLE : View.GONE);
         boolean books = category == Category.BOOKS;
@@ -659,7 +663,7 @@ public final class MainActivity extends Activity {
         stateColumn = new MaxWidthLinearLayout(this, px(R.dimen.minerva_state_max_width));
         stateColumn.setOrientation(LinearLayout.VERTICAL);
         stateColumn.setGravity(Gravity.CENTER);
-        stateColumn.setPadding(0, 0, 0, px(R.dimen.minerva_state_optical_lift));
+        stateColumn.setPadding(0, 0, 0, compactHeight ? 0 : px(R.dimen.minerva_state_optical_lift));
         stateColumn.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         stateScroll.addView(stateColumn, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT,

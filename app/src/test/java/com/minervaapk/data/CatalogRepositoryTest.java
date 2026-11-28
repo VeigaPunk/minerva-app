@@ -61,6 +61,16 @@ public class CatalogRepositoryTest {
         void await() throws InterruptedException { assertTrue("callback was not delivered", finished.await(2, TimeUnit.SECONDS)); }
     }
 
+    @Test public void unexpectedParserFailureEndsLoadingWithAnError() throws Exception {
+        repo = new CatalogRepository(uri -> { throw new StackOverflowError("deep JSON"); });
+        Result result = new Result();
+        repo.search(Category.BOOKS, "malformed metadata", result);
+        result.await();
+        assertTrue(result.error, result.error.contains("unreadable"));
+        assertEquals(1, result.deliveries);
+        assertNotNull(repo.getSearchExecutor().submit(() -> "alive").get(2, TimeUnit.SECONDS));
+    }
+
     @Test public void emptyArxivDoiQueriesAloneUseSemanticScholar() throws Exception {
         List<URI> requests = new ArrayList<>();
         repo = new CatalogRepository(uri -> {
