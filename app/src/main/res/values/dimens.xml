@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="minerva_content_max_width">600dp</dimen>
+    <dimen name="minerva_gutter">20dp</dimen>
+    <dimen name="minerva_header_top">20dp</dimen>
+    <dimen name="minerva_section_gap">20dp</dimen>
+    <dimen name="minerva_small_gap">8dp</dimen>
+    <dimen name="minerva_tagline_gap">2dp</dimen>
+    <dimen name="minerva_search_gap">12dp</dimen>
+    <dimen name="minerva_input_padding_start">16dp</dimen>
+    <dimen name="minerva_helper_padding_start">4dp</dimen>
+    <dimen name="minerva_list_fade">16dp</dimen>
+    <dimen name="minerva_results_header_gap">10dp</dimen>
+    <dimen name="minerva_state_gap">16dp</dimen>
+    <dimen name="minerva_state_optical_lift">56dp</dimen>
+    <dimen name="minerva_retry_padding">20dp</dimen>
+
+    <dimen name="minerva_segment_height">44dp</dimen>
+    <dimen name="minerva_segment_inset">4dp</dimen>
+    <dimen name="minerva_search_height">56dp</dimen>
+    <dimen name="minerva_search_button">44dp</dimen>
+    <dimen name="minerva_search_button_margin">6dp</dimen>
+    <dimen name="minerva_search_icon_padding">11dp</dimen>
+
+    <dimen name="minerva_card_padding">16dp</dimen>
+    <dimen name="minerva_card_padding_bottom">12dp</dimen>
+    <dimen name="minerva_card_gap">10dp</dimen>
+    <dimen name="minerva_card_line_gap">4dp</dimen>
+    <dimen name="minerva_download_height">48dp</dimen>
+    <dimen name="minerva_download_padding">14dp</dimen>
+    <dimen name="minerva_download_icon_gap">6dp</dimen>
+
+    <dimen name="minerva_owl_disc">84dp</dimen>
+    <dimen name="minerva_owl_art">112dp</dimen>
+    <dimen name="minerva_spinner">28dp</dimen>
+    <dimen name="minerva_state_max_width">320dp</dimen>
+
+    <dimen name="minerva_text_brand">26sp</dimen>
+    <dimen name="minerva_text_subtitle">14sp</dimen>
+    <dimen name="minerva_text_input">16sp</dimen>
+    <dimen name="minerva_text_segment">14sp</dimen>
+    <dimen name="minerva_text_helper">13sp</dimen>
+    <dimen name="minerva_text_state_title">20sp</dimen>
+    <dimen name="minerva_text_state_body">14sp</dimen>
+    <dimen name="minerva_text_label">12sp</dimen>
+    <dimen name="minerva_text_card_title">16sp</dimen>
+    <dimen name="minerva_text_card_body">14sp</dimen>
+    <dimen name="minerva_text_card_meta">12sp</dimen>
+    <dimen name="minerva_text_button">14sp</dimen>
+</resources>

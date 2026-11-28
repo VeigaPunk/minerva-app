@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Light: warm ivory paper, ink type, restrained sage. -->
+    <color name="minerva_canvas">#FFF7F4EC</color>
+    <color name="minerva_surface">#FFFFFFFF</color>
+    <color name="minerva_track">#FFEDE9DE</color>
+    <color name="minerva_hairline">#FFE2DDCF</color>
+    <color name="minerva_ink">#FF1B1B18</color>
+    <color name="minerva_ink_secondary">#FF57544B</color>
+    <color name="minerva_ink_muted">#FF6B675D</color>
+    <color name="minerva_sage">#FF55694B</color>
+    <color name="minerva_on_sage">#FFFFFFFF</color>
+    <color name="minerva_sage_tint">#FFE4EADD</color>
+    <color name="minerva_on_sage_tint">#FF2F3D29</color>
+    <color name="minerva_error">#FF9A3A2C</color>
+    <color name="minerva_ripple">#1F1B1B18</color>
+    <color name="minerva_owl_disc">#FFFFFFFF</color>
+</resources>
