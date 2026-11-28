@@ -1,39 +1,46 @@
-# Minerva APK
+# [Minerva APK — Download the APK](https://github.com/VeigaPunk/minervaapk/releases/latest)
 
-Release builds are attached as `Minerva-APK-<version>.apk`; debug builds use Android's local debug signing key. Downloading an APK requires GitHub repository access while the repository is private.
+**A small, quiet way to find something good to read.**
 
-A standalone Android prototype for finding books and academic papers without an LLM, backend, account, API key, or companion Node.js service. Search, choose a result, and let Android download it to the device's standard **Downloads** folder.
+No account. No sign-up. No AI assistant in the middle.
 
-## App
+## Install
 
-- **Name / package:** Minerva APK / `com.minervaapk`
-- **Devices:** Android 10 (API 29) or newer
-- **Interface:** one search field, Books / Papers tabs, compact results, direct download actions
-- **Books:** public-domain EPUBs from Project Gutenberg, indexed by [Gutendex](https://gutendex.com/)
-- **Papers:** PDFs from the [arXiv API](https://info.arxiv.org/help/api/index.html), with [Semantic Scholar](https://api.semanticscholar.org/api-docs/) open-access PDF links for DOI queries not found on arXiv
-- **Downloads:** Android `DownloadManager`, `Environment.DIRECTORY_DOWNLOADS`
-- **UI icons:** supplied Wisdom Owl resource pack, preserved unchanged
+1. **[Download Minerva APK](https://github.com/VeigaPunk/minervaapk/releases/latest)**. This is a private prototype, so you may need to sign in to GitHub first.
+2. Open the APK on your Android phone and allow installation from your browser or file manager if asked.
+3. Open **Minerva APK** and search.
 
-Unlike the paper *extraction* flow in [AaronPlug](https://github.com/VeigaPunk/aaronplug), this app downloads original documents rather than converting them to LaTeX or Markdown. It deliberately omits AaronPlug's unauthorized mirror and paywall-bypass sources. Public-domain behavior is preserved, and Semantic Scholar is reused only when it supplies an open-access PDF. Catalog availability, copyright status, and paper access vary by work; source availability is not guaranteed.
+Requires Android 10 or later. The Internet is the only permission requested.
 
-No model interprets queries or downloads. HTTPS requests go directly to the public catalog/file URLs.
+## How it works
 
-## Build
+1. Type a book title, author, paper topic, arXiv ID, or DOI.
+2. Choose a result and tap **Download**.
+3. Find your document in your phone's **Downloads** folder.
 
-Install JDK 17+ and Android SDK Platform 36. Set `sdk.dir` in `local.properties` or `ANDROID_HOME`, then run:
+**Books** come from Project Gutenberg's public-domain collection. **Papers** come from arXiv and other open-access sources found by DOI. Availability varies: not every title or paper is freely available, and a source may occasionally be offline.
+
+## Made for reading, not tinkering
+
+- OLED-black interface with JetBrains Mono NL typography
+- Simple Books / Papers switch and one search bar
+- Small, self-signed prototype release for Android 10+
+- No tracking, ads, backups, or saved search history
+
+## A note for developers
+
+The app is written natively for Android. Build with JDK 17 and Android SDK 36:
 
 ```sh
 ./gradlew test assembleDebug
 ```
 
-Install `app/build/outputs/apk/debug/app-debug.apk`. A debug APK is signed by Android's local debug key, not a production publishing key. Release signing setup is intentionally not committed.
+The debug APK is in `app/build/outputs/apk/debug/`. Build caches, signing keys, and host settings are not included in the repository. Debug and self-signed release builds use different certificates; Android may ask you to uninstall one before installing the other.
 
-## Privacy
+Minerva is a prototype, not a Google Play publisher release. If Android warns about an unrecognized developer, that is expected for a self-signed APK.
 
-Minerva APK sends search terms to Gutendex, arXiv, or (for an unresolved DOI) Semantic Scholar. It requests the selected file from its announced HTTPS URL. It stores no search history and requires only the Android Internet permission. Downloads are managed by the operating system. It has no analytics, account, tracking, or custom server.
+## Credits
 
-Portable behavior from AaronPlug is reimplemented for native Android: direct arXiv/DOI lookups and direct document downloads. Reference source is Unlicense/public-domain. Launcher-icon bytes are copied unchanged from the supplied Wisdom Owl Android resource pack.
+Behavior inspired by [AaronPlug](https://github.com/VeigaPunk/aaronplug), using public-domain books and openly available papers instead of unauthorized mirrors.
 
-## Attribution
-
-Launcher icon resources are integrated verbatim from the approved Wisdom Owl icon pack. No new icon artwork or generative imagery is used. The `aaron` naming in the reference CLI is not reused as this app's identity.
+Supplied **Wisdom Owl** artwork used unchanged. **JetBrains Mono NL Nerd Font** by the JetBrains and Nerd Fonts contributors, included under the SIL Open Font License.

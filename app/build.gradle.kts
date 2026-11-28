@@ -10,13 +10,21 @@ android {
         applicationId = "com.minervaapk"
         minSdk = 29
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
     }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+    applicationVariants.configureEach {
+        val variant = this
+        outputs.configureEach {
+            if (this is com.android.build.gradle.internal.api.BaseVariantOutputImpl) {
+                outputFileName = "Minerva-APK-${variant.name}-${variant.versionName}.apk"
+            }
+        }
     }
 }
 dependencies {
