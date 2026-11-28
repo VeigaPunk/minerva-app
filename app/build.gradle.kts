@@ -19,5 +19,6 @@ android {
     }
 }
 dependencies {
+    testImplementation("org.json:json:20260814")
     testImplementation("junit:junit:4.13.2")
 }
