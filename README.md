@@ -1,4 +1,4 @@
-# [Minerva APK 1.1 — Download the OLED release](https://github.com/VeigaPunk/minervaapk/releases/tag/v1.1-oled)
+# [Minerva APK 1.2 — Download the LibGen + Sci-Hub release](https://github.com/VeigaPunk/minervaapk/releases/tag/v1.2)
 
 **A small, quiet way to find something good to read.**
 
@@ -6,7 +6,7 @@ No account. No sign-up. No AI assistant in the middle.
 
 ## Install
 
-1. **[Open the release page](https://github.com/VeigaPunk/minervaapk/releases/tag/v1.1-oled)** and download **Minerva-APK-1.1.apk**. Sign in to GitHub if needed.
+1. **[Open the release page](https://github.com/VeigaPunk/minervaapk/releases/tag/v1.2)** and download **Minerva-APK-1.2.apk**. Sign in to GitHub if needed.
 2. Open the APK on your Android phone and allow installation from your browser or file manager if asked.
 3. Open **Minerva APK** and search.
 
@@ -18,7 +18,7 @@ Requires Android 10 or later. The Internet is the only permission requested.
 2. Choose a result and tap **Download**.
 3. Find your document in your phone's **Downloads** folder.
 
-**Books** come from Project Gutenberg's public-domain collection. **Papers** come from arXiv and other open-access sources found by DOI. Availability varies: not every title or paper is freely available, and a source may occasionally be offline.
+**Books** come from LibGen first, with Project Gutenberg's public-domain collection as a fallback. **Papers** with a DOI are fetched from Sci-Hub first. Keyword paper searches resolve candidate DOIs through Crossref and then try Sci-Hub, falling back to arXiv and Semantic Scholar. Mirrors rotate, can be blocked by a network or region, and availability varies, so not every title or paper can be fetched.
 
 ## Made for reading, not tinkering
 
@@ -41,6 +41,6 @@ Minerva is a prototype, not a Google Play publisher release. If Android warns ab
 
 ## Credits
 
-Behavior inspired by [AaronPlug](https://github.com/VeigaPunk/aaronplug), using public-domain books and openly available papers instead of unauthorized mirrors.
+Behavior inspired by [AaronPlug](https://github.com/VeigaPunk/aaronplug). Minerva links to LibGen and Sci-Hub as sources, with public-domain and open-access fallbacks.
 
 Supplied **Wisdom Owl** artwork used unchanged. **JetBrains Mono NL Nerd Font** by the JetBrains and Nerd Fonts contributors, included under the SIL Open Font License.

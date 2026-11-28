@@ -22,6 +22,7 @@ import java.util.concurrent.atomic.AtomicReference;
 public class CatalogRepositoryTest {
     private static final String EMPTY_ATOM = "<feed xmlns='http://www.w3.org/2005/Atom'/>";
     private static final String EMPTY_JSON = "{\"results\":[]}";
+    private static final String EMPTY_CROSSREF = "{\"message\":{\"items\":[]}}";
     private CatalogRepository repo;
 
     @After public void stop() throws InterruptedException {
@@ -36,6 +37,7 @@ public class CatalogRepositoryTest {
         final String body;
         final int status;
         String location;
+        String contentType = "text/html";
         Reply(URI uri, int status, String body) throws IOException {
             super(uri.toURL());
             this.status = status;
@@ -43,6 +45,7 @@ public class CatalogRepositoryTest {
         }
         @Override public int getResponseCode() throws IOException { return status; }
         @Override public String getHeaderField(String name) { return "Location".equalsIgnoreCase(name) ? location : null; }
+        @Override public String getContentType() { return contentType; }
         @Override public InputStream getInputStream() throws IOException { return CatalogMetadataTest.input(body); }
         @Override public boolean usingProxy() { return false; }
         @Override public void connect() {}
@@ -61,6 +64,12 @@ public class CatalogRepositoryTest {
         void await() throws InterruptedException { assertTrue("callback was not delivered", finished.await(2, TimeUnit.SECONDS)); }
     }
 
+    private static Reply pdf(URI uri) throws IOException {
+        Reply reply = new Reply(uri, 200, "");
+        reply.contentType = "application/pdf";
+        return reply;
+    }
+
     @Test public void unexpectedParserFailureEndsLoadingWithAnError() throws Exception {
         repo = new CatalogRepository(uri -> { throw new StackOverflowError("deep JSON"); });
         Result result = new Result();
@@ -71,32 +80,124 @@ public class CatalogRepositoryTest {
         assertNotNull(repo.getSearchExecutor().submit(() -> "alive").get(2, TimeUnit.SECONDS));
     }
 
-    @Test public void emptyArxivDoiQueriesAloneUseSemanticScholar() throws Exception {
+    @Test public void paperMissesFallBackFromSciHubToArxivThenSemanticScholar() throws Exception {
         List<URI> requests = new ArrayList<>();
         repo = new CatalogRepository(uri -> {
             requests.add(uri);
-            return new Reply(uri, 200, uri.getHost().equals("export.arxiv.org") ? EMPTY_ATOM : "{\"openAccessPdf\":null}");
+            switch (uri.getHost()) {
+                case "sci.bban.top": return new Reply(uri, 404, "Not found");
+                case "api.crossref.org": return new Reply(uri, 200, EMPTY_CROSSREF);
+                case "export.arxiv.org": return new Reply(uri, 200, EMPTY_ATOM);
+                default: return new Reply(uri, 200, "{\"openAccessPdf\":null}");
+            }
         });
         Result doi = new Result();
         repo.search(Category.PAPERS, "\u00a0 doi:10.1234/a+b  ", doi);
         doi.await();
         assertEquals(CatalogRepository.NO_OPEN_PDF, doi.error);
-        assertEquals(Arrays.asList(CatalogUrls.papers("doi:10.1234/a+b", "10.1234/a+b"), CatalogUrls.semanticScholar("10.1234/a+b")), requests);
+        assertEquals(Arrays.asList(CatalogUrls.sciHubPdf("10.1234/a+b"), CatalogUrls.papers("doi:10.1234/a+b", "10.1234/a+b"),
+                CatalogUrls.semanticScholar("10.1234/a+b")), requests);
         Result terms = new Result();
         repo.search(Category.PAPERS, "  quantum AI  ", terms);
         terms.await();
         assertEquals(Collections.emptyList(), terms.works);
-        assertEquals(3, requests.size());
-        assertEquals(CatalogUrls.papers("quantum AI", null), requests.get(2));
+        assertEquals(Arrays.asList(CatalogUrls.crossrefSearch("quantum AI"), CatalogUrls.papers("quantum AI", null)),
+                requests.subList(3, requests.size()));
         assertSame(repo.getSearchExecutor().submit(Thread::currentThread).get(2, TimeUnit.SECONDS), terms.thread);
         assertEquals(1, doi.deliveries);
         assertEquals(1, terms.deliveries);
     }
 
+    @Test public void unreachableCrossrefStillSearchesArxiv() throws Exception {
+        List<URI> requests = new ArrayList<>();
+        repo = new CatalogRepository(uri -> {
+            requests.add(uri);
+            if (uri.getHost().equals("api.crossref.org")) throw new IOException("offline");
+            return new Reply(uri, 200, EMPTY_ATOM);
+        });
+        Result terms = new Result();
+        repo.search(Category.PAPERS, "graphene", terms);
+        terms.await();
+        assertEquals(Collections.emptyList(), terms.works);
+        assertEquals(Arrays.asList(CatalogUrls.crossrefSearch("graphene"), CatalogUrls.papers("graphene", null)), requests);
+    }
+
+    @Test public void sciHubPdfWithCrossrefMetadataShortCircuitsArxiv() throws Exception {
+        List<URI> requests = new ArrayList<>();
+        String doiMetadata = "{\"message\":{\"title\":[\"A <i>study</i>\"],\"author\":[{\"given\":\"Ada\",\"family\":\"Lovelace\"}],"
+                + "\"issued\":{\"date-parts\":[[2020,1]]}}}";
+        String search = "{\"message\":{\"items\":[{\"DOI\":\"10.1/missing\",\"title\":[\"Missing\"]},"
+                + "{\"DOI\":\"10.1/found\",\"title\":[\"Found\"]}]}}";
+        repo = new CatalogRepository(uri -> {
+            requests.add(uri);
+            if (uri.getHost().equals("sci.bban.top")) return uri.getPath().contains("missing") ? new Reply(uri, 404, "") : pdf(uri);
+            if (uri.getHost().equals("api.crossref.org")) return new Reply(uri, 200, uri.getRawQuery() == null ? doiMetadata : search);
+            throw new AssertionError("unexpected request " + uri);
+        });
+        Result doi = new Result();
+        repo.search(Category.PAPERS, "https://doi.org/10.1234/xyz.", doi);
+        doi.await();
+        assertNull(doi.error);
+        assertEquals(Arrays.asList(CatalogUrls.sciHubPdf("10.1234/xyz"), CatalogUrls.crossrefDoi("10.1234/xyz")), requests);
+        Work paper = doi.works.get(0);
+        assertEquals("A study", paper.getTitle());
+        assertEquals("Ada Lovelace", paper.getCreator());
+        assertEquals("Sci-Hub · 2020", paper.getDetail());
+        assertEquals(CatalogUrls.sciHubPdf("10.1234/xyz").toString(), paper.getDownloadUrl());
+
+        requests.clear();
+        Result terms = new Result();
+        repo.search(Category.PAPERS, "found it", terms);
+        terms.await();
+        assertNull(terms.error);
+        assertEquals(Arrays.asList(CatalogUrls.crossrefSearch("found it"), CatalogUrls.sciHubPdf("10.1/missing"),
+                CatalogUrls.sciHubPdf("10.1/found")), requests);
+        assertEquals(1, terms.works.size());
+        assertEquals("10.1/found", terms.works.get(0).getId());
+    }
+
+    @Test public void sciHubPdfSurvivesMissingCrossrefMetadata() throws Exception {
+        repo = new CatalogRepository(uri -> uri.getHost().equals("sci.bban.top") ? pdf(uri) : new Reply(uri, 404, ""));
+        Result doi = new Result();
+        repo.search(Category.PAPERS, "10.1234/abc", doi);
+        doi.await();
+        Work paper = doi.works.get(0);
+        assertEquals("10.1234/abc", paper.getTitle());
+        assertEquals("Sci-Hub", paper.getDetail());
+        assertEquals("pdf", paper.getExtension());
+    }
+
+    @Test public void libgenRowShortCircuitsGutenberg() throws Exception {
+        String md5 = "0123456789abcdef0123456789abcdef";
+        String page = CatalogMetadataTest.libgenPage(CatalogMetadataTest.libgenRow(
+                "<a href=\"edition.php?id=1\">Dune</a>", "Frank Herbert", "1965", "epub", CatalogMetadataTest.libgenMirrors(md5)));
+        List<URI> requests = new ArrayList<>();
+        repo = new CatalogRepository(uri -> {
+            requests.add(uri);
+            switch (uri.getHost()) {
+                case "libgen.li": return new Reply(uri, 503, "");
+                case "libgen.bz": return new Reply(uri, 200, page);
+                default: throw new AssertionError("unexpected request " + uri);
+            }
+        });
+        Result books = new Result();
+        repo.search(Category.BOOKS, "dune", books);
+        books.await();
+        assertNull(books.error);
+        assertEquals(Arrays.asList(CatalogUrls.libgenSearch("https://libgen.li", "dune"),
+                CatalogUrls.libgenSearch("https://libgen.bz", "dune")), requests);
+        assertEquals(1, books.works.size());
+        assertEquals("Dune", books.works.get(0).getTitle());
+        assertEquals("https://libgen.bz/get.php?md5=" + md5, books.works.get(0).getDownloadUrl());
+    }
+
     @Test public void serverErrorsAndUntrustedRedirectsNeverTriggerDoiFallback() throws Exception {
+        AtomicInteger arxiv = new AtomicInteger();
         AtomicInteger requests = new AtomicInteger();
         repo = new CatalogRepository(uri -> {
-            int index = requests.getAndIncrement();
+            requests.incrementAndGet();
+            if (uri.getHost().equals("sci.bban.top")) return new Reply(uri, 404, "");
+            int index = arxiv.getAndIncrement();
             Reply reply = new Reply(uri, index == 0 ? 503 : 302, "");
             reply.location = "https://api.semanticscholar.org/not-an-approved-arxiv-redirect";
             return reply;
@@ -108,25 +209,32 @@ public class CatalogRepositoryTest {
         repo.search(Category.PAPERS, "10.1234/test", unsafe);
         unsafe.await();
         assertTrue(unsafe.error, unsafe.error.contains("redirect"));
-        assertEquals(2, requests.get());
+        assertEquals(2, arxiv.get());
+        assertEquals(4, requests.get());
     }
 
     @Test public void boundedTransportRejectsOversizeEvenWithoutContentLength() throws Exception {
-        repo = new CatalogRepository(uri -> new Reply(uri, 200, "") {
-            @Override public InputStream getInputStream() {
-                return new InputStream() {
-                    @Override public int read() { return ' '; }
-                    @Override public int read(byte[] b, int off, int len) {
-                        Arrays.fill(b, off, off + len, (byte) ' ');
-                        return len;
-                    }
-                };
-            }
+        List<URI> requests = new ArrayList<>();
+        repo = new CatalogRepository(uri -> {
+            requests.add(uri);
+            return new Reply(uri, 200, "") {
+                @Override public InputStream getInputStream() {
+                    return new InputStream() {
+                        @Override public int read() { return ' '; }
+                        @Override public int read(byte[] b, int off, int len) {
+                            Arrays.fill(b, off, off + len, (byte) ' ');
+                            return len;
+                        }
+                    };
+                }
+            };
         });
         Result oversized = new Result();
         repo.search(Category.BOOKS, "foo", oversized);
         oversized.await();
         assertTrue(oversized.error, oversized.error.contains("too large"));
+        assertEquals(Arrays.asList(CatalogUrls.libgenSearch("https://libgen.li", "foo"), CatalogUrls.libgenSearch("https://libgen.bz", "foo"),
+                CatalogUrls.libgenSearch("https://libgen.vg", "foo"), CatalogUrls.books("foo")), requests);
     }
 
     @Test public void noSilentTruncationOrEmptySearch() throws Exception {
@@ -172,7 +280,7 @@ public class CatalogRepositoryTest {
     @Test public void supersedingAQueuedSearchRemovesItBeforeTheNextRequest() throws Exception {
         AtomicReference<URI> opened = new AtomicReference<>();
         CountDownLatch release = new CountDownLatch(1);
-        repo = new CatalogRepository(uri -> { assertTrue(opened.compareAndSet(null, uri)); return new Reply(uri, 200, EMPTY_JSON); });
+        repo = new CatalogRepository(uri -> { opened.compareAndSet(null, uri); return new Reply(uri, 200, EMPTY_JSON); });
         repo.getSearchExecutor().submit(() -> { try { release.await(); } catch (InterruptedException e) { Thread.currentThread().interrupt(); } });
         Result stale = new Result(), fresh = new Result();
         repo.search(Category.BOOKS, "old", stale);
@@ -180,7 +288,7 @@ public class CatalogRepositoryTest {
         release.countDown();
         fresh.await();
         assertEquals(0, stale.deliveries);
-        assertEquals(CatalogUrls.books("new"), opened.get());
+        assertEquals(CatalogUrls.libgenSearch("https://libgen.li", "new"), opened.get());
         assertEquals(Collections.emptyList(), fresh.works);
     }
 }

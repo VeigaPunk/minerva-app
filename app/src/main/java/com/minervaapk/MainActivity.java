@@ -158,6 +158,7 @@ public final class MainActivity extends Activity {
         searchGeneration++;
         repository.cancelPendingSearch();
         repository.getSearchExecutor().shutdownNow();
+        downloads.close();
         if (toast != null) {
             toast.cancel();
         }
@@ -261,27 +262,23 @@ public final class MainActivity extends Activity {
     }
 
     private void download(Work work) {
-        int message;
-        boolean failed = true;
-        try {
-            long id = downloads.enqueue(work);
-            if (id >= 0) {
-                message = R.string.download_started;
-                failed = false;
-            } else {
-                message = R.string.download_unavailable;
+        showToast(R.string.download_preparing, Toast.LENGTH_SHORT);
+        // LibGen links resolve on a worker thread; the result may arrive after this screen is gone.
+        downloads.enqueue(work, id -> runOnUiThread(() -> {
+            if (isFinishing() || isDestroyed()) {
+                return;
             }
-        } catch (IllegalArgumentException e) {
-            // Bad file/URL for this result, or (on some devices) a disabled download provider.
-            message = R.string.download_unsupported;
-        } catch (RuntimeException e) {
-            // Missing download service, unavailable shared storage, or a provider refusal.
-            message = R.string.download_unavailable;
-        }
+            boolean started = id >= 0;
+            showToast(started ? R.string.download_started : R.string.download_unsupported,
+                    started ? Toast.LENGTH_SHORT : Toast.LENGTH_LONG);
+        }));
+    }
+
+    private void showToast(int message, int duration) {
         if (toast != null) {
             toast.cancel();
         }
-        toast = Toast.makeText(this, message, failed ? Toast.LENGTH_LONG : Toast.LENGTH_SHORT);
+        toast = Toast.makeText(this, message, duration);
         toast.show();
     }
 
