@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Container uses addStatesFromChildren, so the field's focus draws the sage ring. -->
+<!-- Container uses addStatesFromChildren, so the field's focus brightens the outline. -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@drawable/bg_search_field_focused" android:state_focused="true" />
     <item android:drawable="@drawable/bg_search_field_idle" />

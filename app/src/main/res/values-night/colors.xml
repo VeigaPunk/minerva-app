@@ -1,20 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Dark: warm charcoal, ivory type, lifted sage. -->
-    <color name="minerva_canvas">#FF141512</color>
-    <color name="minerva_surface">#FF1E201B</color>
-    <color name="minerva_track">#FF23261F</color>
-    <color name="minerva_hairline">#FF33372E</color>
-    <color name="minerva_segment_selected">#FF353A30</color>
-    <color name="minerva_segment_outline">#FF4A5043</color>
-    <color name="minerva_ink">#FFEEEBE2</color>
-    <color name="minerva_ink_secondary">#FFB9B5AA</color>
-    <color name="minerva_ink_muted">#FF8F8B80</color>
-    <color name="minerva_sage">#FFA9BF99</color>
-    <color name="minerva_on_sage">#FF141512</color>
-    <color name="minerva_sage_tint">#FF2B3426</color>
-    <color name="minerva_on_sage_tint">#FFCFDCC4</color>
-    <color name="minerva_error">#FFE7A091</color>
-    <color name="minerva_ripple">#29EEEBE2</color>
-    <color name="minerva_owl_disc">#FFF1ECE0</color>
+    <!-- OLED: true-black canvas, grey hairlines, off-white type. identical to values/colors.xml so night mode never changes the canvas. -->
+    <color name="minerva_canvas">#FF000000</color>
+    <color name="minerva_surface">#FF0A0A0A</color>
+    <color name="minerva_hairline">#FF272727</color>
+    <color name="minerva_field_outline">#FF2A2A2A</color>
+    <!-- Focus ring and selected outline: 6.2:1 on black, readable as a state change. -->
+    <color name="minerva_focus_outline">#FF8C8C8C</color>
+    <color name="minerva_segment_selected">#FF1E1E1E</color>
+    <color name="minerva_segment_outline">#FF3A3A3A</color>
+    <color name="minerva_button">#FF161616</color>
+    <!-- Text on black: ink 18.8:1, secondary 11.2:1, muted 6.9:1 (all >= 5.5:1 on #1E1E1E). -->
+    <color name="minerva_ink">#FFF2F2F2</color>
+    <color name="minerva_ink_secondary">#FFBDBDBD</color>
+    <color name="minerva_ink_muted">#FF949494</color>
+    <color name="minerva_accent">#FFF2F2F2</color>
+    <color name="minerva_on_accent">#FF000000</color>
+    <color name="minerva_selection">#FF4A4A4A</color>
+    <color name="minerva_error">#FFF2A097</color>
+    <color name="minerva_ripple">#33FFFFFF</color>
+    <!-- The owl artwork is dark ink, so its medallion stays white. -->
+    <color name="minerva_owl_disc">#FFFFFFFF</color>
 </resources>
