@@ -13,5 +13,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "MinervaApk"
+rootProject.name = "MinervaApp"
 include(":app")

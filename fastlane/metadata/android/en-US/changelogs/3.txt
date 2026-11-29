@@ -1,0 +1,1 @@
+First public release. LibGen and Sci-Hub are now the default-first providers, with Gutenberg, Crossref, arXiv, and Semantic Scholar as fallbacks.
