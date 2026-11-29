@@ -1,7 +1,8 @@
-# Third-party notices
+# Licensing
 
-Minerva's original source code and project artwork are licensed under the
-GNU General Public License, version 3 or later. See [`LICENSE`](LICENSE).
+Minerva's original source code and project artwork are licensed under the **GNU General Public License, version 3 or later**. The full text is in the root [`LICENSE`](../LICENSE).
+
+Third-party components keep their own licenses.
 
 ## jsoup 1.18.3
 

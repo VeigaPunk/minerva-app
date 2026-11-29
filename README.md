@@ -32,42 +32,6 @@ No account. No sign-up. No AI assistant in the middle.
 
 The release APK is self-signed, not a Google Play publisher release. Android may warn about an unrecognized developer; that is expected. The release certificate differs from debug builds, so Android may ask you to uninstall a debug build before installing the release APK.
 
-## F-Droid
-
-The repository is prepared for an F-Droid submission:
-
-- Source under GPL-3.0-or-later (see [`LICENSE`](LICENSE)).
-- Build recipe in [`fdroid/com.minervaapk.yml`](fdroid/com.minervaapk.yml) for copying into `fdroiddata`.
-- Store listing text and changelog under [`fastlane/metadata/android/en-US`](fastlane/metadata/android/en-US).
-- Release builds are unsigned when `keystore.properties` is absent, so F-Droid can build and sign them itself.
-
-It has not been submitted yet. Because the app's primary sources are community-run shadow libraries, F-Droid is expected to mark it **NonFreeNet**; acceptance is not guaranteed. F-Droid builds carry F-Droid's signature, so uninstall the GitHub build before installing an F-Droid build.
-
-## Build
-
-JDK 17+ and Android SDK 36 are required.
-
-```sh
-./gradlew testDebugUnitTest assembleRelease
-```
-
-The release APK is written to `app/build/outputs/apk/release/minerva.apk`. CI builds and tests the debug variant with `./gradlew assembleDebug testDebugUnitTest`.
-
-Release signing is read from an untracked `keystore.properties` at the repository root:
-
-```properties
-keystore=/absolute/path/to/release.jks
-storePassword=...
-keyAlias=...
-keyPassword=...
-```
-
-Without that file, `assembleRelease` produces an unsigned APK.
-
-## License
-
-Source code and original project artwork are licensed under the **GNU General Public License v3.0 or later**. See [`LICENSE`](LICENSE) and [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). Third-party components keep their own licenses: jsoup (MIT) and JetBrains Mono NL Nerd Font (SIL OFL 1.1).
-
 ## Legal
 
 Minerva hosts no books or papers. It queries third-party services and hands download URLs to Android's Download Manager. LibGen and Sci-Hub are legally contested and blocked in some jurisdictions; availability varies. Use the app only for material you may lawfully access.
@@ -75,3 +39,13 @@ Minerva hosts no books or papers. It queries third-party services and hands down
 ## Credits
 
 Behavior inspired by [AaronPlug](https://github.com/VeigaPunk/aaronplug). Minerva links to LibGen and Sci-Hub as sources, with public-domain and open-access fallbacks. **Wisdom Owl** launcher artwork is part of this project. **JetBrains Mono NL Nerd Font** by the JetBrains and Nerd Fonts contributors is included under the SIL Open Font License.
+
+## For developers
+
+Build and signing instructions, F-Droid packaging notes, and licensing details live in [docs/](docs/):
+
+- [Building Minerva](docs/BUILDING.md)
+- [F-Droid](docs/F-DROID.md)
+- [Licensing](docs/LICENSING.md)
+
+Minerva is free software under GPL-3.0-or-later.
