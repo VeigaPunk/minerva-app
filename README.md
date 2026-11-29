@@ -38,7 +38,7 @@ Minerva hosts no books or papers. It queries third-party services and hands down
 
 ## Credits
 
-Behavior inspired by [AaronPlug](https://github.com/VeigaPunk/aaronplug). Minerva links to LibGen and Sci-Hub as sources, with public-domain and open-access fallbacks. **Wisdom Owl** launcher artwork was generated with ChatGPT and is released under CC0 1.0. **JetBrains Mono NL Nerd Font** by the JetBrains and Nerd Fonts contributors is included under the SIL Open Font License.
+Minerva links to LibGen and Sci-Hub as sources, with public-domain and open-access fallbacks. **Wisdom Owl** launcher artwork was generated with ChatGPT and is released under CC0 1.0. **JetBrains Mono NL Nerd Font** by the JetBrains and Nerd Fonts contributors is included under the SIL Open Font License.
 
 ## For developers
 
