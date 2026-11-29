@@ -1,6 +1,8 @@
 # Licensing
 
-Minerva's original source code and project artwork are licensed under the **GNU General Public License, version 3 or later**. The full text is in the root [`LICENSE`](../LICENSE).
+Minerva's original source code is licensed under the **GNU General Public License, version 3 or later**. The full text is in the root [`LICENSE`](../LICENSE).
+
+The launcher artwork is a separate work, generated with ChatGPT and dedicated to the public domain under **CC0 1.0**. See [`LICENSES/CC0-1.0.txt`](../LICENSES/CC0-1.0.txt). The GPL does not apply to that artwork.
 
 Third-party components keep their own licenses.
 
@@ -37,6 +39,7 @@ Font License, version 1.1. The full license text ships with the app at
 
 ## Wisdom Owl launcher artwork
 
-The Wisdom Owl launcher artwork is distributed with this project under the
-GNU General Public License, version 3 or later, together with the rest of the
-repository.
+The Wisdom Owl launcher artwork was generated with ChatGPT for this project.
+To the extent any copyright or related rights exist in the generated output,
+the project waives them under CC0 1.0. No source image is bundled; the
+launcher resources are the generated output.

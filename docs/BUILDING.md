@@ -26,4 +26,5 @@ Without that file, `assembleRelease` produces an unsigned APK. Never commit the 
 - `app/` — Android application module
 - `fdroid/` — F-Droid build recipe, ready to copy into `fdroiddata`
 - `fastlane/metadata/android/en-US/` — store listing text and changelog
+- `LICENSES/` — license texts for third-party components and artwork
 - `docs/` — developer documentation
