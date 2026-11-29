@@ -7,7 +7,7 @@ AuthorName: Minerva contributors
 WebSite: https://github.com/VeigaPunk/minerva-app
 SourceCode: https://github.com/VeigaPunk/minerva-app
 IssueTracker: https://github.com/VeigaPunk/minerva-app/issues
-Changelog: https://github.com/VeigaPunk/minerva-app/blob/main/CHANGELOG.md
+Changelog: https://github.com/VeigaPunk/minerva-app/blob/HEAD/CHANGELOG.md
 
 AutoName: Minerva
 Summary: Search books and papers, then download them
@@ -36,3 +36,8 @@ Builds:
     subdir: app
     gradle:
       - yes
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags
+CurrentVersion: 1.2
+CurrentVersionCode: 3
