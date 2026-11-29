@@ -7,3 +7,5 @@ local.properties
 apk/
 keystore.properties
 .DS_Store
+*.apk
+*.aab

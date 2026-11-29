@@ -1,0 +1,5 @@
+Minerva is a small Android reader's search tool. It searches for books and papers, then hands the chosen download to Android's Download Manager.
+
+Books come from LibGen first, with Project Gutenberg's public-domain collection as a fallback. Papers with a DOI come from Sci-Hub first. Keyword paper searches resolve candidate DOIs through Crossref, then try Sci-Hub, arXiv, and Semantic Scholar.
+
+No account, sign-up, tracking, ads, or saved search history is used. The app requests only the Internet permission. Mirrors rotate and can be blocked by a network or region, so not every title is available.

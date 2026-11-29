@@ -46,7 +46,11 @@ android {
         val variant = this
         outputs.configureEach {
             if (this is com.android.build.gradle.internal.api.BaseVariantOutputImpl) {
-                outputFileName = "Minerva-APK-${variant.name}-${variant.versionName}.apk"
+                outputFileName = if (variant.buildType.name == "release") {
+                    "minerva.apk"
+                } else {
+                    "minerva-debug.apk"
+                }
             }
         }
     }

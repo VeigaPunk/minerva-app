@@ -1,0 +1,38 @@
+# Metadata for a future fdroiddata submission.
+# Copy this file to fdroiddata/metadata/com.minervaapk.yml.
+Categories:
+  - Reading
+License: GPL-3.0-or-later
+AuthorName: Minerva contributors
+WebSite: https://github.com/VeigaPunk/minerva-app
+SourceCode: https://github.com/VeigaPunk/minerva-app
+IssueTracker: https://github.com/VeigaPunk/minerva-app/issues
+Changelog: https://github.com/VeigaPunk/minerva-app/blob/main/CHANGELOG.md
+
+AutoName: Minerva
+Summary: Search books and papers, then download them
+Description: |-
+  Minerva is a small Android reader's search tool. It searches for books and
+  papers, then hands the chosen download to Android's Download Manager.
+
+  Books come from LibGen first, with Project Gutenberg's public-domain
+  collection as a fallback. Papers with a DOI come from Sci-Hub first.
+  Keyword paper searches resolve candidate DOIs through Crossref, then try
+  Sci-Hub, arXiv, and Semantic Scholar.
+
+  No account, sign-up, tracking, ads, or saved search history is used. The
+  app requests only the Internet permission. Mirrors rotate and can be
+  blocked by a network or region, so not every title is available.
+AntiFeatures:
+  - NonFreeNet
+
+RepoType: git
+Repo: https://github.com/VeigaPunk/minerva-app.git
+
+Builds:
+  - versionName: '1.2'
+    versionCode: 3
+    commit: v1.2
+    subdir: app
+    gradle:
+      - yes
