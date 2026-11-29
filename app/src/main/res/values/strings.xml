@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Minerva APK</string>
+    <string name="app_name">Minerva</string>
     <string name="tagline">Find a book. Read a paper.</string>
 
     <string name="category_books">Books</string>
