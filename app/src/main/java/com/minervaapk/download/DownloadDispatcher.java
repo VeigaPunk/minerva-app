@@ -6,7 +6,6 @@ import android.net.Uri;
 import android.os.Environment;
 
 import com.minervaapk.data.CatalogUrls;
-import com.minervaapk.data.LibgenResolver;
 import com.minervaapk.data.Work;
 
 import java.io.IOException;
@@ -19,7 +18,7 @@ public final class DownloadDispatcher {
     public interface Callback { void onResult(long downloadId); }
 
     private final DownloadManager manager;
-    private final LibgenResolver resolver = new LibgenResolver();
+    private final DownloadLinks links = new DownloadLinks();
     private final ExecutorService executor = Executors.newSingleThreadExecutor(task -> {
         Thread thread = new Thread(task, "Minerva download");
         thread.setDaemon(true);
@@ -30,9 +29,9 @@ public final class DownloadDispatcher {
         manager = context.getSystemService(DownloadManager.class);
     }
 
-    /** LibGen links are resolved to their keyed file URL off the caller's thread; other works enqueue immediately. */
+    /** Links that need resolving are resolved to their file URL off the caller's thread; other works enqueue immediately. */
     public void enqueue(Work work, Callback callback) {
-        if (!CatalogUrls.isLibgenDownload(work.getDownloadUrl())) {
+        if (!links.needsResolving(work.getDownloadUrl())) {
             callback.onResult(tryEnqueue(work, work.getDownloadUrl()));
             return;
         }
@@ -40,7 +39,7 @@ public final class DownloadDispatcher {
             executor.execute(() -> {
                 long id;
                 try {
-                    id = tryEnqueue(work, resolver.resolve(work.getDownloadUrl()));
+                    id = tryEnqueue(work, links.resolve(work.getDownloadUrl()));
                 } catch (IOException | RuntimeException failure) {
                     id = -1;
                 }

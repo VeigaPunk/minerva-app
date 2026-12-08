@@ -95,13 +95,13 @@ public class CatalogRepositoryTest {
         repo.search(Category.PAPERS, "\u00a0 doi:10.1234/a+b  ", doi);
         doi.await();
         assertEquals(CatalogRepository.NO_OPEN_PDF, doi.error);
-        assertEquals(Arrays.asList(CatalogUrls.sciHubPdf("10.1234/a+b"), CatalogUrls.papers("doi:10.1234/a+b", "10.1234/a+b"),
+        assertEquals(Arrays.asList(Mirrors.sciHubPdf("10.1234/a+b"), CatalogUrls.papers("doi:10.1234/a+b", "10.1234/a+b"),
                 CatalogUrls.semanticScholar("10.1234/a+b")), requests);
         Result terms = new Result();
         repo.search(Category.PAPERS, "  quantum AI  ", terms);
         terms.await();
         assertEquals(Collections.emptyList(), terms.works);
-        assertEquals(Arrays.asList(CatalogUrls.crossrefSearch("quantum AI"), CatalogUrls.papers("quantum AI", null)),
+        assertEquals(Arrays.asList(Crossref.searchUrl("quantum AI"), CatalogUrls.papers("quantum AI", null)),
                 requests.subList(3, requests.size()));
         assertSame(repo.getSearchExecutor().submit(Thread::currentThread).get(2, TimeUnit.SECONDS), terms.thread);
         assertEquals(1, doi.deliveries);
@@ -119,7 +119,7 @@ public class CatalogRepositoryTest {
         repo.search(Category.PAPERS, "graphene", terms);
         terms.await();
         assertEquals(Collections.emptyList(), terms.works);
-        assertEquals(Arrays.asList(CatalogUrls.crossrefSearch("graphene"), CatalogUrls.papers("graphene", null)), requests);
+        assertEquals(Arrays.asList(Crossref.searchUrl("graphene"), CatalogUrls.papers("graphene", null)), requests);
     }
 
     @Test public void sciHubPdfWithCrossrefMetadataShortCircuitsArxiv() throws Exception {
@@ -138,20 +138,20 @@ public class CatalogRepositoryTest {
         repo.search(Category.PAPERS, "https://doi.org/10.1234/xyz.", doi);
         doi.await();
         assertNull(doi.error);
-        assertEquals(Arrays.asList(CatalogUrls.sciHubPdf("10.1234/xyz"), CatalogUrls.crossrefDoi("10.1234/xyz")), requests);
+        assertEquals(Arrays.asList(Mirrors.sciHubPdf("10.1234/xyz"), Crossref.doiUrl("10.1234/xyz")), requests);
         Work paper = doi.works.get(0);
         assertEquals("A study", paper.getTitle());
         assertEquals("Ada Lovelace", paper.getCreator());
         assertEquals("Sci-Hub · 2020", paper.getDetail());
-        assertEquals(CatalogUrls.sciHubPdf("10.1234/xyz").toString(), paper.getDownloadUrl());
+        assertEquals(Mirrors.sciHubPdf("10.1234/xyz").toString(), paper.getDownloadUrl());
 
         requests.clear();
         Result terms = new Result();
         repo.search(Category.PAPERS, "found it", terms);
         terms.await();
         assertNull(terms.error);
-        assertEquals(Arrays.asList(CatalogUrls.crossrefSearch("found it"), CatalogUrls.sciHubPdf("10.1/missing"),
-                CatalogUrls.sciHubPdf("10.1/found")), requests);
+        assertEquals(Arrays.asList(Crossref.searchUrl("found it"), Mirrors.sciHubPdf("10.1/missing"),
+                Mirrors.sciHubPdf("10.1/found")), requests);
         assertEquals(1, terms.works.size());
         assertEquals("10.1/found", terms.works.get(0).getId());
     }
@@ -169,8 +169,8 @@ public class CatalogRepositoryTest {
 
     @Test public void libgenRowShortCircuitsGutenberg() throws Exception {
         String md5 = "0123456789abcdef0123456789abcdef";
-        String page = CatalogMetadataTest.libgenPage(CatalogMetadataTest.libgenRow(
-                "<a href=\"edition.php?id=1\">Dune</a>", "Frank Herbert", "1965", "epub", CatalogMetadataTest.libgenMirrors(md5)));
+        String page = MirrorsTest.libgenPage(MirrorsTest.libgenRow(
+                "<a href=\"edition.php?id=1\">Dune</a>", "Frank Herbert", "1965", "epub", MirrorsTest.libgenMirrors(md5)));
         List<URI> requests = new ArrayList<>();
         repo = new CatalogRepository(uri -> {
             requests.add(uri);
@@ -184,8 +184,8 @@ public class CatalogRepositoryTest {
         repo.search(Category.BOOKS, "dune", books);
         books.await();
         assertNull(books.error);
-        assertEquals(Arrays.asList(CatalogUrls.libgenSearch("https://libgen.li", "dune"),
-                CatalogUrls.libgenSearch("https://libgen.bz", "dune")), requests);
+        assertEquals(Arrays.asList(Mirrors.libgenSearch("https://libgen.li", "dune"),
+                Mirrors.libgenSearch("https://libgen.bz", "dune")), requests);
         assertEquals(1, books.works.size());
         assertEquals("Dune", books.works.get(0).getTitle());
         assertEquals("https://libgen.bz/get.php?md5=" + md5, books.works.get(0).getDownloadUrl());
@@ -233,8 +233,8 @@ public class CatalogRepositoryTest {
         repo.search(Category.BOOKS, "foo", oversized);
         oversized.await();
         assertTrue(oversized.error, oversized.error.contains("too large"));
-        assertEquals(Arrays.asList(CatalogUrls.libgenSearch("https://libgen.li", "foo"), CatalogUrls.libgenSearch("https://libgen.bz", "foo"),
-                CatalogUrls.libgenSearch("https://libgen.vg", "foo"), CatalogUrls.books("foo")), requests);
+        assertEquals(Arrays.asList(Mirrors.libgenSearch("https://libgen.li", "foo"), Mirrors.libgenSearch("https://libgen.bz", "foo"),
+                Mirrors.libgenSearch("https://libgen.vg", "foo"), Gutendex.search("foo")), requests);
     }
 
     @Test public void noSilentTruncationOrEmptySearch() throws Exception {
@@ -288,7 +288,7 @@ public class CatalogRepositoryTest {
         release.countDown();
         fresh.await();
         assertEquals(0, stale.deliveries);
-        assertEquals(CatalogUrls.libgenSearch("https://libgen.li", "new"), opened.get());
+        assertEquals(Mirrors.libgenSearch("https://libgen.li", "new"), opened.get());
         assertEquals(Collections.emptyList(), fresh.works);
     }
 }

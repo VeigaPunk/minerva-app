@@ -9,24 +9,16 @@
     <string name="search_hint_books">Title or author</string>
     <string name="search_hint_papers">Topic, arXiv ID or DOI</string>
     <string name="search_action">Search</string>
-    <string name="source_books">LibGen first · Project Gutenberg fallback.</string>
-    <string name="source_papers">Sci-Hub for DOIs · arXiv for topics.</string>
     <string name="empty_query">Type a title, author or topic first.</string>
 
     <string name="how_label">How it works</string>
     <string name="how_body">Search, choose a result, then find it in Downloads.</string>
 
     <string name="welcome_title">What would you like to read?</string>
-    <string name="welcome_body">LibGen, Sci-Hub, Gutenberg and arXiv. No account needed.</string>
     <string name="welcome_hint_books">Try “Middlemarch” or “Jane Austen”.</string>
     <string name="welcome_hint_papers">Try “diffusion models” or 1706.03762.</string>
 
-    <string name="loading_books">Searching LibGen…</string>
-    <string name="loading_papers">Searching Sci-Hub and arXiv…</string>
-
     <string name="empty_title">Nothing found</string>
-    <string name="empty_body_books">No LibGen or Gutenberg EPUB/PDF matched “%1$s”. Try a surname or a shorter title.</string>
-    <string name="empty_body_papers">No Sci-Hub, arXiv, or open-access PDF matched “%1$s”. Try fewer words or a DOI.</string>
 
     <string name="error_title">Search didn’t finish</string>
     <string name="error_fallback">Check your connection and try again.</string>

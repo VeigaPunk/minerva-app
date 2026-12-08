@@ -35,7 +35,7 @@ public final class LibgenResolver {
     LibgenResolver(Connections connections) { this.connections = connections; }
 
     public String resolve(String raw) throws IOException {
-        String md5 = CatalogUrls.libgenMd5(raw);
+        String md5 = Mirrors.libgenMd5(raw);
         if (md5 == null) return raw;
         for (String host : hosts(URI.create(raw).getHost())) {
             for (int attempt = 0; attempt < ATTEMPTS; attempt++) {
@@ -57,9 +57,9 @@ public final class LibgenResolver {
     }
 
     private static List<String> hosts(String first) {
-        List<String> hosts = new ArrayList<>(CatalogUrls.LIBGEN_MIRRORS.length);
+        List<String> hosts = new ArrayList<>(Mirrors.LIBGEN_MIRRORS.length);
         hosts.add(first.toLowerCase(Locale.ROOT));
-        for (String mirror : CatalogUrls.LIBGEN_MIRRORS) {
+        for (String mirror : Mirrors.LIBGEN_MIRRORS) {
             String host = URI.create(mirror).getHost();
             if (!hosts.contains(host)) hosts.add(host);
         }
@@ -130,6 +130,6 @@ public final class LibgenResolver {
         String host = uri.getHost();
         return "https".equalsIgnoreCase(uri.getScheme()) && uri.getRawUserInfo() == null && host != null
                 && (uri.getPort() == -1 || uri.getPort() == 443)
-                && (host.toLowerCase(Locale.ROOT).endsWith(".booksdl.lc") || CatalogUrls.isLibgenHost(host));
+                && (host.toLowerCase(Locale.ROOT).endsWith(".booksdl.lc") || Mirrors.isLibgenHost(host));
     }
 }

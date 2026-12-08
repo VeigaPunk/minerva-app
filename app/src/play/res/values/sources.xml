@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="source_books">Public-domain books from Project Gutenberg.</string>
+    <string name="source_papers">Open-access papers from arXiv and Semantic Scholar.</string>
+    <string name="welcome_body">Public-domain books and open-access papers. No account needed.</string>
+    <string name="loading_books">Searching Project Gutenberg…</string>
+    <string name="loading_papers">Searching open-access papers…</string>
+    <string name="empty_body_books">No public-domain EPUB matched “%1$s”. Try a surname or a shorter title.</string>
+    <string name="empty_body_papers">No arXiv or open-access PDF matched “%1$s”. Try fewer words or a DOI.</string>
+</resources>

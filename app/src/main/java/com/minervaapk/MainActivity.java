@@ -263,7 +263,7 @@ public final class MainActivity extends Activity {
 
     private void download(Work work) {
         showToast(R.string.download_preparing, Toast.LENGTH_SHORT);
-        // LibGen links resolve on a worker thread; the result may arrive after this screen is gone.
+        // Some links resolve on a worker thread; the result may arrive after this screen is gone.
         downloads.enqueue(work, id -> runOnUiThread(() -> {
             if (isFinishing() || isDestroyed()) {
                 return;

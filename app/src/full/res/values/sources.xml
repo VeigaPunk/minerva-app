@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="source_books">LibGen first · Project Gutenberg fallback.</string>
+    <string name="source_papers">Sci-Hub for DOIs · arXiv for topics.</string>
+    <string name="welcome_body">LibGen, Sci-Hub, Gutenberg and arXiv. No account needed.</string>
+    <string name="loading_books">Searching LibGen…</string>
+    <string name="loading_papers">Searching Sci-Hub and arXiv…</string>
+    <string name="empty_body_books">No LibGen or Gutenberg EPUB/PDF matched “%1$s”. Try a surname or a shorter title.</string>
+    <string name="empty_body_papers">No Sci-Hub, arXiv, or open-access PDF matched “%1$s”. Try fewer words or a DOI.</string>
+</resources>

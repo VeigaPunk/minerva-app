@@ -29,6 +29,7 @@ AntiFeatures:
 RepoType: git
 Repo: https://github.com/VeigaPunk/minerva-app.git
 
+# Tags after v1.2 build the `full` product flavor: use `gradle: [full]` for them.
 Builds:
   - versionName: '1.2'
     versionCode: 3

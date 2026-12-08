@@ -43,7 +43,7 @@ final class LibgenHtml {
             String year = cells.get(3).text().trim();
             String detail = YEAR.matcher(year).matches() ? "LibGen · " + year : "LibGen";
             Work work = new Work(id, title, DisplayText.clean(cells.get(1).text()), detail,
-                    CatalogUrls.libgenDownload(mirror, id), extension);
+                    Mirrors.libgenDownload(mirror, id), extension);
             (epub ? epubs : pdfs).add(work);
         }
         List<Work> works = new ArrayList<>(Math.min(LIMIT, epubs.size() + pdfs.size()));

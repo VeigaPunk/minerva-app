@@ -18,5 +18,5 @@ The GitHub release APK is self-signed. F-Droid only distributes builds it compil
 ## Submitting
 
 1. Fork `fdroiddata` and copy [`fdroid/com.minervaapk.yml`](../fdroid/com.minervaapk.yml) to `metadata/com.minervaapk.yml`.
-2. Confirm the `Builds` entry points at the release tag and the matching `versionCode`/`versionName`.
+2. Confirm the `Builds` entry points at the release tag and the matching `versionCode`/`versionName`. Releases after v1.2 have `full` and `play` product flavors: their `Builds` entries need `gradle: [full]` instead of `gradle: [yes]`.
 3. Open a merge request. Reviewers may request a reproducible-build setup or changes to the anti-feature list.

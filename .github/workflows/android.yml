@@ -23,5 +23,5 @@ jobs:
         if: success()
         with:
           name: minerva-debug
-          path: app/build/outputs/apk/debug/*.apk
+          path: app/build/outputs/apk/*/debug/*.apk
           if-no-files-found: error
