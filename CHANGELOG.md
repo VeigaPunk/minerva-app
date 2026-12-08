@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.1 — 2026-12-08
+
+- PDF downloads are checked before they start: a link that leads to a web page instead of a PDF, such as some Semantic Scholar open-access links, is no longer saved as a `.pdf` file. A DOI whose only open-access link is not a PDF now reports that no open-access PDF was found.
+- Google Play build: Project Gutenberg results leave out audiobooks and other items with no EPUB or PDF; a book offered only as a PDF downloads that PDF.
+
 ## 1.2 — 2026-11-29
 
 - LibGen and Sci-Hub are now the default-first providers for books and DOI papers.

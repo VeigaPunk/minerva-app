@@ -1,0 +1,1 @@
+Downloads from Semantic Scholar now check the link really serves a PDF, so a publisher web page is never saved as a PDF. The Google Play build no longer lists Project Gutenberg audiobooks and other items with no EPUB or PDF.

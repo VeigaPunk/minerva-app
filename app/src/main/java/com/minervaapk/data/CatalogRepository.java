@@ -10,7 +10,10 @@ import java.io.InterruptedIOException;
 import java.net.HttpURLConnection;
 import java.net.URI;
 import java.net.SocketTimeoutException;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
 import java.util.concurrent.LinkedBlockingQueue;
@@ -24,10 +27,11 @@ public final class CatalogRepository {
             new LinkedBlockingQueue<>(), task -> new Thread(task, "Minerva catalog"));
     private final Connections connections;
     private final Shelf shelf = new Shelf(this);
-    // All three fields below are protected by this repository's monitor.
+    // All three fields below are protected by this repository's monitor. Lookups may run
+    // concurrently, so a cancel or newer search disconnects every open connection.
     private long generation;
     private Future<?> pending;
-    private HttpURLConnection active;
+    private final Set<HttpURLConnection> active = new HashSet<>();
 
     interface Connections { HttpURLConnection open(URI uri) throws IOException; }
     interface Parse { List<Work> read(InputStream in) throws IOException, JSONException, XmlPullParserException; }
@@ -41,31 +45,35 @@ public final class CatalogRepository {
     public ExecutorService getSearchExecutor() { return executor; }
 
     public void search(Category category, String query, SearchCallback callback) {
-        HttpURLConnection previous;
+        List<HttpURLConnection> previous;
         synchronized (this) {
             previous = supersede();
             long ticket = generation;
             pending = executor.submit(() -> runSearch(ticket, category, query, callback));
         }
-        if (previous != null) previous.disconnect();
+        disconnect(previous);
     }
 
     public void cancelPendingSearch() {
-        HttpURLConnection previous;
+        List<HttpURLConnection> previous;
         synchronized (this) { previous = supersede(); }
-        if (previous != null) previous.disconnect();
+        disconnect(previous);
     }
 
-    private HttpURLConnection supersede() {
+    private List<HttpURLConnection> supersede() {
         generation++;
         if (pending != null) {
             pending.cancel(true);
             executor.remove((Runnable) pending);
             pending = null;
         }
-        HttpURLConnection previous = active;
-        active = null;
+        List<HttpURLConnection> previous = new ArrayList<>(active);
+        active.clear();
         return previous;
+    }
+
+    private static void disconnect(List<HttpURLConnection> connections) {
+        for (HttpURLConnection connection : connections) connection.disconnect();
     }
 
     private static String queryText(String query) throws Notice {
@@ -123,14 +131,7 @@ public final class CatalogRepository {
 
     /** Opens a connection that a cancel or a newer search can disconnect; callers must {@link #release} it. */
     HttpURLConnection open(long ticket, URI uri, CatalogUrls.Source source) throws IOException {
-        HttpURLConnection connection = connections.open(uri);
-        synchronized (this) {
-            if (generation != ticket || Thread.currentThread().isInterrupted()) {
-                connection.disconnect();
-                throw new InterruptedIOException();
-            }
-            active = connection;
-        }
+        HttpURLConnection connection = track(ticket, connections.open(uri));
         connection.setConnectTimeout(source.connectTimeout);
         connection.setReadTimeout(source.readTimeout);
         connection.setInstanceFollowRedirects(false);
@@ -139,9 +140,28 @@ public final class CatalogRepository {
         return connection;
     }
 
+    private HttpURLConnection track(long ticket, HttpURLConnection connection) throws InterruptedIOException {
+        synchronized (this) {
+            if (generation != ticket || Thread.currentThread().isInterrupted()) {
+                connection.disconnect();
+                throw new InterruptedIOException();
+            }
+            active.add(connection);
+        }
+        return connection;
+    }
+
     void release(HttpURLConnection connection) {
-        synchronized (this) { if (active == connection) active = null; }
+        synchronized (this) { active.remove(connection); }
         connection.disconnect();
+    }
+
+    /** Whether a result's PDF link really serves a PDF; the probe is cancelled with this search. */
+    boolean servesPdf(long ticket, String url) throws InterruptedIOException {
+        return new PdfProbe(new PdfProbe.Connections() {
+            @Override public HttpURLConnection open(URI uri) throws IOException { return track(ticket, connections.open(uri)); }
+            @Override public void release(HttpURLConnection connection) { CatalogRepository.this.release(connection); }
+        }).isPdf(url);
     }
 
     static boolean isRedirect(int status) {

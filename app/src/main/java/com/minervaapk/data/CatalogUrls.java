@@ -10,7 +10,7 @@ import java.util.regex.Pattern;
 public final class CatalogUrls {
     /** A catalog origin: the exact HTTPS hosts it may redirect within, and how it is asked for data. */
     static final class Source {
-        static final String APP_AGENT = "MinervaAPK/1.2 (+https://github.com/VeigaPunk/minervaapk)";
+        static final String APP_AGENT = "MinervaAPK/1.2.1 (+https://github.com/VeigaPunk/minervaapk)";
         static final Source ARXIV = new Source("application/atom+xml", APP_AGENT, 20_000, 30_000, "arxiv.org", "export.arxiv.org");
         static final Source SEMANTIC_SCHOLAR = new Source("application/json", APP_AGENT, 20_000, 30_000, "api.semanticscholar.org");
 

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:opds="http://opds-spec.org/2010/catalog" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/" xmlns:relevance="http://a9.com/-/opensearch/extensions/relevance/1.0/">
+<id>http://www.gutenberg.org/ebooks/17204.opds</id>
+<updated>2026-12-08T16:21:40Z</updated>
+<title>Researches on curves of the second order by George Whitehead Hearn</title>
+<subtitle>Free eBooks since 1971.</subtitle>
+<author>
+<name>Project Gutenberg</name>
+<uri>https://www.gutenberg.org</uri>
+<email>webmaster@gutenberg.org</email>
+</author>
+<icon>https://www.gutenberg.org/gutenberg/favicon.ico</icon>
+<link rel="search" type="application/opensearchdescription+xml" title="Project Gutenberg Catalog Search" href="https://www.gutenberg.org/catalog/osd-books.xml"/>
+<link rel="self" title="This Page" type="application/atom+xml;profile=opds-catalog" href="/ebooks/17204.opds"/>
+<link rel="alternate" type="text/html" title="HTML Page" href="/ebooks/17204"/>
+<link rel="start" title="Start Page" type="application/atom+xml;profile=opds-catalog" href="/ebooks.opds/"/>
+<opensearch:itemsPerPage>25</opensearch:itemsPerPage>
+<opensearch:startIndex>1</opensearch:startIndex>
+<entry>
+<updated>2026-12-08T16:21:40Z</updated>
+<title>Researches on curves of the second order</title>
+<content type="xhtml"><div xmlns="http://www.w3.org/1999/xhtml"><p>Category: Text</p></div></content>
+<id>urn:gutenberg:17204:0</id>
+<published>2005-12-01T00:00:00+00:00</published>
+<rights>Public domain in the USA.</rights>
+<author>
+<name>Hearn, George Whitehead</name>
+</author>
+<category scheme="http://purl.org/dc/terms/LCSH" term="Conic sections"/>
+<category scheme="http://purl.org/dc/terms/LCC" term="QA" label="Science: Mathematics"/>
+<category scheme="http://purl.org/dc/terms/DCMIType" term="Text"/>
+<dcterms:language>en</dcterms:language>
+<dcterms:identifier>urn:lccn:43038631</dcterms:identifier>
+<relevance:score>1</relevance:score>
+<link type="application/pdf" rel="http://opds-spec.org/acquisition" title="PDF" length="320550" href="https://www.gutenberg.org/files/17204/17204-pdf.pdf"/>
+<link type="image/jpeg" rel="http://opds-spec.org/image" href="https://www.gutenberg.org/cache/epub/17204/pg17204.cover.medium.jpg"/>
+<link type="image/jpeg" rel="http://opds-spec.org/image/thumbnail" href="https://www.gutenberg.org/cache/epub/17204/pg17204.cover.small.jpg"/>
+</entry>
+</feed>

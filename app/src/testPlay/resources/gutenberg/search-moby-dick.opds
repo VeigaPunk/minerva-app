@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:opds="http://opds-spec.org/2010/catalog" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/" xmlns:relevance="http://a9.com/-/opensearch/extensions/relevance/1.0/">
+<id>http://www.gutenberg.org/ebooks/search.opds/?query=moby+dick</id>
+<updated>2026-12-08T16:17:32Z</updated>
+<title>Books: moby dick</title>
+<subtitle>Free eBooks since 1971.</subtitle>
+<author>
+<name>Project Gutenberg</name>
+<uri>https://www.gutenberg.org</uri>
+<email>webmaster@gutenberg.org</email>
+</author>
+<icon>https://www.gutenberg.org/gutenberg/favicon.ico</icon>
+<link rel="search" type="application/opensearchdescription+xml" title="Project Gutenberg Catalog Search" href="https://www.gutenberg.org/catalog/osd-books.xml"/>
+<link rel="self" title="This Page" type="application/atom+xml;profile=opds-catalog" href="/ebooks/search.opds/?query=moby+dick"/>
+<link rel="alternate" type="text/html" title="HTML Page" href="/ebooks/search/?query=moby+dick"/>
+<link rel="start" title="Start Page" type="application/atom+xml;profile=opds-catalog" href="/ebooks.opds/"/>
+<opensearch:itemsPerPage>25</opensearch:itemsPerPage>
+<opensearch:startIndex>1</opensearch:startIndex>
+<entry>
+<updated>2026-12-08T16:17:32Z</updated>
+<id>https://www.gutenberg.org/ebooks/2701.opds</id>
+<title>Moby Dick; Or, The Whale</title>
+<content type="text">Herman Melville</content>
+<link type="application/atom+xml;profile=opds-catalog" rel="subsection" href="/ebooks/2701.opds"/>
+<link type="image/png" rel="http://opds-spec.org/image/thumbnail" href="data:image/png;base64,AA=="/>
+</entry>
+<entry>
+<updated>2026-12-08T16:17:32Z</updated>
+<id>https://www.gutenberg.org/ebooks/28794.opds</id>
+<title>Moby Dick; Or, The Whale</title>
+<content type="text">Herman Melville</content>
+<link type="application/atom+xml;profile=opds-catalog" rel="subsection" href="/ebooks/28794.opds"/>
+<link type="image/png" rel="http://opds-spec.org/image/thumbnail" href="data:image/png;base64,AA=="/>
+</entry>
+<entry>
+<updated>2026-12-08T16:17:32Z</updated>
+<id>https://www.gutenberg.org/ebooks/15.opds</id>
+<title>Moby-Dick; or, The Whale</title>
+<content type="text">Herman Melville</content>
+<link type="application/atom+xml;profile=opds-catalog" rel="subsection" href="/ebooks/15.opds"/>
+<link type="image/png" rel="http://opds-spec.org/image/thumbnail" href="data:image/png;base64,AA=="/>
+</entry>
+<entry>
+<updated>2026-12-08T16:17:32Z</updated>
+<id>https://www.gutenberg.org/ebooks/2489.opds</id>
+<title>Moby Dick; Or, The Whale</title>
+<content type="text">Herman Melville</content>
+<link type="application/atom+xml;profile=opds-catalog" rel="subsection" href="/ebooks/2489.opds"/>
+<link type="image/png" rel="http://opds-spec.org/image/thumbnail" href="data:image/png;base64,AA=="/>
+</entry>
+<entry>
+<updated>2026-12-08T16:17:32Z</updated>
+<id>https://www.gutenberg.org/ebooks/9147.opds</id>
+<title>Moby Dick</title>
+<content type="text">Herman Melville</content>
+<link type="application/atom+xml;profile=opds-catalog" rel="subsection" href="/ebooks/9147.opds"/>
+<link type="image/png" rel="http://opds-spec.org/image/thumbnail" href="data:image/png;base64,AA=="/>
+</entry>
+<entry>
+<updated>2026-12-08T16:17:32Z</updated>
+<id>https://www.gutenberg.org/ebooks/60547.opds</id>
+<title>Studies in Classic American Literature</title>
+<content type="text">D. H. Lawrence</content>
+<link type="application/atom+xml;profile=opds-catalog" rel="subsection" href="/ebooks/60547.opds"/>
+<link type="image/png" rel="http://opds-spec.org/image/thumbnail" href="data:image/png;base64,AA=="/>
+</entry>
+</feed>

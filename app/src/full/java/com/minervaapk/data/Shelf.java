@@ -58,7 +58,10 @@ final class Shelf {
             if (works.isEmpty()) {
                 works = repo.fetch(ticket, CatalogUrls.semanticScholar(doi), CatalogUrls.Source.SEMANTIC_SCHOLAR,
                         CatalogJson::semanticScholar);
-                if (works.isEmpty()) throw new CatalogRepository.Notice(CatalogRepository.NO_OPEN_PDF);
+                // Semantic Scholar's open-access link can be a publisher landing page, not a PDF.
+                if (works.isEmpty() || !repo.servesPdf(ticket, works.get(0).getDownloadUrl())) {
+                    throw new CatalogRepository.Notice(CatalogRepository.NO_OPEN_PDF);
+                }
             }
             return works;
         }

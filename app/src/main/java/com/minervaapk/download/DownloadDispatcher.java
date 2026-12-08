@@ -6,6 +6,7 @@ import android.net.Uri;
 import android.os.Environment;
 
 import com.minervaapk.data.CatalogUrls;
+import com.minervaapk.data.PdfProbe;
 import com.minervaapk.data.Work;
 
 import java.io.IOException;
@@ -19,6 +20,7 @@ public final class DownloadDispatcher {
 
     private final DownloadManager manager;
     private final DownloadLinks links = new DownloadLinks();
+    private final PdfProbe pdfs = new PdfProbe();
     private final ExecutorService executor = Executors.newSingleThreadExecutor(task -> {
         Thread thread = new Thread(task, "Minerva download");
         thread.setDaemon(true);
@@ -29,9 +31,13 @@ public final class DownloadDispatcher {
         manager = context.getSystemService(DownloadManager.class);
     }
 
-    /** Links that need resolving are resolved to their file URL off the caller's thread; other works enqueue immediately. */
+    /**
+     * Links that need resolving are resolved to their file URL, and PDF links are checked to serve a PDF,
+     * off the caller's thread; other works enqueue immediately.
+     */
     public void enqueue(Work work, Callback callback) {
-        if (!links.needsResolving(work.getDownloadUrl())) {
+        boolean pdf = "pdf".equals(work.getExtension());
+        if (!pdf && !links.needsResolving(work.getDownloadUrl())) {
             callback.onResult(tryEnqueue(work, work.getDownloadUrl()));
             return;
         }
@@ -39,7 +45,9 @@ public final class DownloadDispatcher {
             executor.execute(() -> {
                 long id;
                 try {
-                    id = tryEnqueue(work, links.resolve(work.getDownloadUrl()));
+                    String url = links.resolve(work.getDownloadUrl());
+                    // A landing page saved as .pdf looks like a broken download; refuse it instead.
+                    id = pdf && !pdfs.isPdf(url) ? -1 : tryEnqueue(work, url);
                 } catch (IOException | RuntimeException failure) {
                     id = -1;
                 }
