@@ -1,44 +1,31 @@
-# Metadata for a future fdroiddata submission.
-# Copy this file to fdroiddata/metadata/com.minervaapk.yml.
+AntiFeatures:
+  NonFreeNet:
+    en-US: Books come from LibGen and DOI papers from Sci-Hub mirrors; keyword paper
+      search also uses Crossref and Semantic Scholar.
 Categories:
   - Reading
+  - Science & Education
 License: GPL-3.0-or-later
-AuthorName: Minerva contributors
+AuthorName: VeigaPunk
 WebSite: https://github.com/VeigaPunk/minerva-app
 SourceCode: https://github.com/VeigaPunk/minerva-app
 IssueTracker: https://github.com/VeigaPunk/minerva-app/issues
 Changelog: https://github.com/VeigaPunk/minerva-app/blob/HEAD/CHANGELOG.md
 
 AutoName: Minerva
-Summary: Search books and papers, then download them
-Description: |-
-  Minerva is a small Android reader's search tool. It searches for books and
-  papers, then hands the chosen download to Android's Download Manager.
-
-  Books come from LibGen first, with Project Gutenberg's public-domain
-  collection as a fallback. Papers with a DOI come from Sci-Hub first.
-  Keyword paper searches resolve candidate DOIs through Crossref, then try
-  Sci-Hub, arXiv, and Semantic Scholar.
-
-  No account, sign-up, tracking, ads, or saved search history is used. The
-  app requests only the Internet permission. Mirrors rotate and can be
-  blocked by a network or region, so not every title is available.
-AntiFeatures:
-  - NonFreeNet
 
 RepoType: git
 Repo: https://github.com/VeigaPunk/minerva-app.git
 
-# Tags after v1.2 build the `full` product flavor: use `gradle: [full]` for them.
 Builds:
-  - versionName: '1.2'
-    versionCode: 3
-    commit: v1.2
+  - versionName: 1.2.1
+    versionCode: 4
+    commit: 28e5fa1a713407e0f9686bc4a80fe8626f44c8b4
     subdir: app
     gradle:
-      - yes
+      - full
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
-CurrentVersion: 1.2
-CurrentVersionCode: 3
+CurrentVersion: 1.2.1
+CurrentVersionCode: 4
