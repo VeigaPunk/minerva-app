@@ -11,7 +11,7 @@ Minerva has two product flavors:
 ./gradlew testFullDebugUnitTest assembleFullRelease
 ```
 
-The release APK is written to `app/build/outputs/apk/full/release/minerva.apk`. CI builds and tests both flavors' debug variants with `./gradlew assembleDebug testDebugUnitTest`.
+The release APK is written to `app/build/outputs/apk/full/release/minerva.apk`. CI builds and tests both flavors' debug variants with `./gradlew assembleDebug testFullDebugUnitTest testPlayDebugUnitTest`.
 
 ### Google Play bundle
 
