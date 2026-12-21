@@ -5,6 +5,5 @@
     <dimen name="minerva_section_gap">12dp</dimen>
     <dimen name="minerva_search_gap">10dp</dimen>
     <dimen name="minerva_how_gap">4dp</dimen>
-    <dimen name="minerva_segment_height">44dp</dimen>
     <dimen name="minerva_state_max_width">480dp</dimen>
 </resources>

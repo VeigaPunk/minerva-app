@@ -1,5 +1,6 @@
 package com.minervaapk;
 
+import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.res.ColorStateList;
 import android.graphics.drawable.ColorDrawable;
@@ -65,6 +66,7 @@ public final class MainActivity extends Activity {
     private DownloadDispatcher downloads;
     private WorkAdapter adapter;
     private Ui ui;
+    private BackToStart back;
     private Toast toast;
 
     private Category category = Category.BOOKS;
@@ -76,7 +78,10 @@ public final class MainActivity extends Activity {
     private boolean compactHeight;
 
     private View root;
+    private TextView brand;
+    private View howItWorks;
     private EditText queryField;
+    private ImageButton clearButton;
     private TextView booksSegment;
     private TextView papersSegment;
     private TextView helperText;
@@ -99,6 +104,7 @@ public final class MainActivity extends Activity {
         downloads = new DownloadDispatcher(getApplicationContext(),
                 id -> runOnUiThread(() -> showDownloadResult(id)));
         ui = new Ui(this);
+        back = new BackToStart(this, this::resetToWelcome);
         adapter = new WorkAdapter(ui, works, this::download);
         compactHeight = getResources().getConfiguration().screenHeightDp < COMPACT_HEIGHT_DP;
 
@@ -134,6 +140,16 @@ public final class MainActivity extends Activity {
         outState.putInt(KEY_SCROLL_POSITION, resultsList.getFirstVisiblePosition());
         View first = resultsList.getChildAt(0);
         outState.putInt(KEY_SCROLL_OFFSET, first == null ? 0 : first.getTop() - resultsList.getPaddingTop());
+    }
+
+    /** Android 12 and older; newer versions use the callback in {@link BackToStart}. */
+    @Override
+    @SuppressLint("GestureBackNavigation") // the gesture is covered there, without needing AndroidX
+    @SuppressWarnings("deprecation")
+    public void onBackPressed() {
+        if (!back.handleBackPressed()) {
+            super.onBackPressed();
+        }
     }
 
     @Override
@@ -271,6 +287,11 @@ public final class MainActivity extends Activity {
 
     private void render(ScreenState next) {
         state = next;
+        back.setEnabled(next != ScreenState.WELCOME);
+        // A short window has room for the name and the explanation, or for results, not both.
+        boolean showIntro = !compactHeight || next == ScreenState.WELCOME;
+        brand.setVisibility(showIntro ? View.VISIBLE : View.GONE);
+        howItWorks.setVisibility(showIntro ? View.VISIBLE : View.GONE);
         boolean showList = next == ScreenState.RESULTS;
         resultsList.setVisibility(showList ? View.VISIBLE : View.GONE);
         stateScroll.setVisibility(showList ? View.GONE : View.VISIBLE);
@@ -347,6 +368,19 @@ public final class MainActivity extends Activity {
         }
     }
 
+    private void clearQuery() {
+        queryField.setText("");
+        queryField.requestFocus();
+        InputMethodManager imm = getSystemService(InputMethodManager.class);
+        if (imm != null) {
+            imm.showSoftInput(queryField, 0);
+        }
+    }
+
+    private void updateClearButton() {
+        clearButton.setVisibility(queryField.length() == 0 ? View.GONE : View.VISIBLE);
+    }
+
     private void hideKeyboard() {
         InputMethodManager imm = getSystemService(InputMethodManager.class);
         if (imm != null) {
@@ -367,6 +401,7 @@ public final class MainActivity extends Activity {
         String query = saved.getString(KEY_QUERY, "");
         queryField.setText(query);
         queryField.setSelection(query.length());
+        updateClearButton();
         submittedQuery = saved.getString(KEY_SUBMITTED, "");
         errorMessage = saved.getString(KEY_ERROR, "");
         updateCategoryViews();
@@ -444,7 +479,7 @@ public final class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT,
                 Gravity.CENTER_HORIZONTAL));
 
-        TextView brand = ui.text(R.style.TextAppearance_Minerva_Brand);
+        brand = ui.text(R.style.TextAppearance_Minerva_Brand);
         brand.setText(R.string.app_name);
         brand.setAccessibilityHeading(true);
         column.addView(brand);
@@ -468,7 +503,8 @@ public final class MainActivity extends Activity {
         helperText.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         column.addView(helperText, Ui.marginTop(Ui.wrap(), ui.px(R.dimen.minerva_small_gap)));
 
-        column.addView(buildHowItWorks(), Ui.marginTop(
+        howItWorks = buildHowItWorks();
+        column.addView(howItWorks, Ui.marginTop(
                 new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT),
                 ui.px(R.dimen.minerva_how_gap)));
 
@@ -482,7 +518,7 @@ public final class MainActivity extends Activity {
     }
 
     /**
-     * Persistent short explanation under the source row; stays visible with results.
+     * Persistent short explanation under the source row; stays visible with results, except in short windows.
      * Portrait stacks the label over a full-width, left-aligned sentence; landscape keeps one line.
      */
     private View buildHowItWorks() {
@@ -514,8 +550,6 @@ public final class MainActivity extends Activity {
         LinearLayout track = new LinearLayout(this);
         track.setOrientation(LinearLayout.HORIZONTAL);
         track.setBackgroundResource(R.drawable.bg_segment_track);
-        int inset = ui.px(R.dimen.minerva_segment_inset);
-        track.setPadding(inset, inset, inset, inset);
 
         booksSegment = segment(R.string.category_books, Category.BOOKS);
         papersSegment = segment(R.string.category_papers, Category.PAPERS);
@@ -564,21 +598,31 @@ public final class MainActivity extends Activity {
         });
         bar.addView(queryField, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
 
-        ImageButton search = new ImageButton(this, null, 0, 0);
-        search.setImageResource(R.drawable.ic_search);
-        search.setImageTintList(ColorStateList.valueOf(getColor(R.color.minerva_on_accent)));
-        search.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-        search.setBackgroundResource(R.drawable.btn_search);
-        int iconPadding = ui.px(R.dimen.minerva_search_icon_padding);
-        search.setPadding(iconPadding, iconPadding, iconPadding, iconPadding);
-        search.setContentDescription(getString(R.string.search_action));
-        search.setTooltipText(getString(R.string.search_action));
-        search.setOnClickListener(v -> submitSearch());
         int size = ui.px(R.dimen.minerva_search_button);
+        clearButton = iconButton(R.drawable.ic_clear, R.color.minerva_ink_secondary, R.drawable.btn_clear, R.string.clear_action);
+        clearButton.setVisibility(View.GONE);
+        clearButton.setOnClickListener(v -> clearQuery());
+        bar.addView(clearButton, new LinearLayout.LayoutParams(size, size));
+
+        ImageButton search = iconButton(R.drawable.ic_search, R.color.minerva_on_accent, R.drawable.btn_search, R.string.search_action);
+        search.setOnClickListener(v -> submitSearch());
         LinearLayout.LayoutParams searchParams = new LinearLayout.LayoutParams(size, size);
         searchParams.setMarginEnd(ui.px(R.dimen.minerva_search_button_margin));
         bar.addView(search, searchParams);
         return bar;
+    }
+
+    private ImageButton iconButton(int icon, int tint, int background, int label) {
+        ImageButton button = new ImageButton(this, null, 0, 0);
+        button.setImageResource(icon);
+        button.setImageTintList(ColorStateList.valueOf(getColor(tint)));
+        button.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        button.setBackgroundResource(background);
+        int padding = ui.px(R.dimen.minerva_search_icon_padding);
+        button.setPadding(padding, padding, padding, padding);
+        button.setContentDescription(getString(label));
+        button.setTooltipText(getString(label));
+        return button;
     }
 
     private View buildResultsList() {
@@ -691,6 +735,7 @@ public final class MainActivity extends Activity {
 
         @Override
         public void afterTextChanged(Editable s) {
+            updateClearButton();
             if (helperShowsError) {
                 showHelper(false);
             }

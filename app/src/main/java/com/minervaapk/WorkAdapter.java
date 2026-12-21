@@ -19,15 +19,20 @@ import java.util.function.Consumer;
 
 /** Result cards: title, creator, metadata and a Download button. */
 final class WorkAdapter extends BaseAdapter {
+    /** From this font scale the metadata gets its own line instead of being cut off beside the button. */
+    private static final float LARGE_TEXT_SCALE = 1.3f;
+
     private final Ui ui;
     private final List<Work> works;
     private final Consumer<Work> onDownload;
+    private final boolean largeText;
 
     /** Shows {@code works} live; the owner calls {@link #notifyDataSetChanged} after changing it. */
     WorkAdapter(Ui ui, List<Work> works, Consumer<Work> onDownload) {
         this.ui = ui;
         this.works = works;
         this.onDownload = onDownload;
+        largeText = ui.context.getResources().getConfiguration().fontScale >= LARGE_TEXT_SCALE;
     }
 
     @Override
@@ -90,6 +95,9 @@ final class WorkAdapter extends BaseAdapter {
         slot.addView(card, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
+        // TalkBack reads the card's text as one stop; the button stays a stop of its own.
+        card.setScreenReaderFocusable(true);
+
         RowHolder holder = new RowHolder();
         holder.title = ui.text(R.style.TextAppearance_Minerva_CardTitle);
         holder.title.setMaxLines(3);
@@ -102,12 +110,15 @@ final class WorkAdapter extends BaseAdapter {
         card.addView(holder.creator, Ui.marginTop(Ui.wrap(), ui.px(R.dimen.minerva_card_line_gap)));
 
         LinearLayout footer = new LinearLayout(ui.context);
-        footer.setOrientation(LinearLayout.HORIZONTAL);
-        footer.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+        footer.setOrientation(largeText ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+        footer.setGravity(largeText ? Gravity.END : Gravity.END | Gravity.CENTER_VERTICAL);
         holder.meta = ui.text(R.style.TextAppearance_Minerva_CardMeta);
         holder.meta.setSingleLine(true);
         holder.meta.setEllipsize(TextUtils.TruncateAt.END);
-        footer.addView(holder.meta, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        footer.addView(holder.meta, largeText
+                ? new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                : new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
 
         holder.download = ui.tonalButton();
         holder.download.setText(R.string.download);
