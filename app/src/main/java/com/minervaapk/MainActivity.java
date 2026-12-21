@@ -96,7 +96,8 @@ public final class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         repository = new CatalogRepository();
-        downloads = new DownloadDispatcher(getApplicationContext());
+        downloads = new DownloadDispatcher(getApplicationContext(),
+                id -> runOnUiThread(() -> showDownloadResult(id)));
         ui = new Ui(this);
         adapter = new WorkAdapter(ui, works, this::download);
         compactHeight = getResources().getConfiguration().screenHeightDp < COMPACT_HEIGHT_DP;
@@ -245,15 +246,17 @@ public final class MainActivity extends Activity {
 
     private void download(Work work) {
         showToast(R.string.download_preparing, Toast.LENGTH_SHORT);
-        // Some links resolve on a worker thread; the result may arrive after this screen is gone.
-        downloads.enqueue(work, id -> runOnUiThread(() -> {
-            if (isFinishing() || isDestroyed()) {
-                return;
-            }
-            boolean started = id >= 0;
-            showToast(started ? R.string.download_started : R.string.download_unsupported,
-                    started ? Toast.LENGTH_SHORT : Toast.LENGTH_LONG);
-        }));
+        downloads.enqueue(work);
+    }
+
+    /** Some links resolve on a worker thread, so the result may arrive after this screen is gone. */
+    private void showDownloadResult(long id) {
+        if (isFinishing() || isDestroyed()) {
+            return;
+        }
+        boolean started = id >= 0;
+        showToast(started ? R.string.download_started : R.string.download_unsupported,
+                started ? Toast.LENGTH_SHORT : Toast.LENGTH_LONG);
     }
 
     private void showToast(int message, int duration) {
