@@ -18,7 +18,8 @@ jobs:
         with:
           packages: platform-tools
       - uses: gradle/actions/setup-gradle@v4
-      - run: ./gradlew assembleDebug testFullDebugUnitTest testPlayDebugUnitTest
+      # The release build runs R8, resource shrinking and lintVital, which debug builds skip.
+      - run: ./gradlew assembleDebug testFullDebugUnitTest testPlayDebugUnitTest assembleFullRelease
       - uses: actions/upload-artifact@v4
         if: success()
         with:
