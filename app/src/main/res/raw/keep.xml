@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The font licence must ship with the fonts, although no code refers to it. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@raw/jetbrains_mono_license" />
