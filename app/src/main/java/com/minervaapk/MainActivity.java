@@ -33,6 +33,7 @@ import com.minervaapk.data.Work;
 import com.minervaapk.download.DownloadDispatcher;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /** Single screen: pick Books or Papers, search, download. Views are built in code. */
@@ -43,14 +44,12 @@ public final class MainActivity extends Activity {
     private static final String KEY_STATE = "minerva.state";
     private static final String KEY_SUBMITTED = "minerva.submitted";
     private static final String KEY_ERROR = "minerva.error";
-    private static final String KEY_IDS = "minerva.ids";
-    private static final String KEY_TITLES = "minerva.titles";
-    private static final String KEY_CREATORS = "minerva.creators";
-    private static final String KEY_DETAILS = "minerva.details";
-    private static final String KEY_URLS = "minerva.urls";
-    private static final String KEY_EXTENSIONS = "minerva.extensions";
+    private static final String KEY_WORKS = "minerva.works";
     private static final String KEY_SCROLL_POSITION = "minerva.scroll.position";
     private static final String KEY_SCROLL_OFFSET = "minerva.scroll.offset";
+
+    /** Strings each work takes up in {@link #KEY_WORKS}. */
+    private static final int WORK_FIELDS = 6;
 
     /** Loading text waits this long before fading in, so fast answers never flash a spinner. */
     private static final long LOADING_REVEAL_DELAY_MS = 180L;
@@ -125,27 +124,12 @@ public final class MainActivity extends Activity {
         if (state != ScreenState.RESULTS) {
             return;
         }
-        int size = works.size();
-        ArrayList<String> ids = new ArrayList<>(size);
-        ArrayList<String> titles = new ArrayList<>(size);
-        ArrayList<String> creators = new ArrayList<>(size);
-        ArrayList<String> details = new ArrayList<>(size);
-        ArrayList<String> urls = new ArrayList<>(size);
-        ArrayList<String> extensions = new ArrayList<>(size);
+        ArrayList<String> fields = new ArrayList<>(works.size() * WORK_FIELDS);
         for (Work work : works) {
-            ids.add(work.getId());
-            titles.add(work.getTitle());
-            creators.add(work.getCreator());
-            details.add(work.getDetail());
-            urls.add(work.getDownloadUrl());
-            extensions.add(work.getExtension());
+            Collections.addAll(fields, work.getId(), work.getTitle(), work.getCreator(),
+                    work.getDetail(), work.getDownloadUrl(), work.getExtension());
         }
-        outState.putStringArrayList(KEY_IDS, ids);
-        outState.putStringArrayList(KEY_TITLES, titles);
-        outState.putStringArrayList(KEY_CREATORS, creators);
-        outState.putStringArrayList(KEY_DETAILS, details);
-        outState.putStringArrayList(KEY_URLS, urls);
-        outState.putStringArrayList(KEY_EXTENSIONS, extensions);
+        outState.putStringArrayList(KEY_WORKS, fields);
         outState.putInt(KEY_SCROLL_POSITION, resultsList.getFirstVisiblePosition());
         View first = resultsList.getChildAt(0);
         outState.putInt(KEY_SCROLL_OFFSET, first == null ? 0 : first.getTop() - resultsList.getPaddingTop());
@@ -409,25 +393,14 @@ public final class MainActivity extends Activity {
     }
 
     private boolean restoreWorks(Bundle saved) {
-        ArrayList<String> ids = saved.getStringArrayList(KEY_IDS);
-        ArrayList<String> titles = saved.getStringArrayList(KEY_TITLES);
-        ArrayList<String> creators = saved.getStringArrayList(KEY_CREATORS);
-        ArrayList<String> details = saved.getStringArrayList(KEY_DETAILS);
-        ArrayList<String> urls = saved.getStringArrayList(KEY_URLS);
-        ArrayList<String> extensions = saved.getStringArrayList(KEY_EXTENSIONS);
-        if (ids == null || titles == null || creators == null || details == null
-                || urls == null || extensions == null) {
-            return false;
-        }
-        int size = ids.size();
-        if (titles.size() != size || creators.size() != size || details.size() != size
-                || urls.size() != size || extensions.size() != size) {
+        ArrayList<String> fields = saved.getStringArrayList(KEY_WORKS);
+        if (fields == null || fields.size() % WORK_FIELDS != 0) {
             return false;
         }
         works.clear();
-        for (int i = 0; i < size; i++) {
-            works.add(new Work(ids.get(i), titles.get(i), creators.get(i), details.get(i),
-                    urls.get(i), extensions.get(i)));
+        for (int i = 0; i < fields.size(); i += WORK_FIELDS) {
+            works.add(new Work(fields.get(i), fields.get(i + 1), fields.get(i + 2),
+                    fields.get(i + 3), fields.get(i + 4), fields.get(i + 5)));
         }
         return !works.isEmpty();
     }
