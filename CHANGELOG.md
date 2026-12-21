@@ -4,6 +4,11 @@
 
 - Much smaller APK: the bundled fonts leave out icon glyphs the app never used, and release builds are shrunk.
 - Rotating or leaving the screen right after tapping Download no longer drops the download.
+- A result's button now follows its download: Preparing, Downloading, then **Open** to read it in your EPUB or PDF app. A failed download offers another try, and a second tap no longer downloads the same file twice.
+- **Open Downloads** on the start screen goes to your saved files.
+- Back returns from results, or stops a search, to the start screen before it leaves the app.
+- A clear button in the search field, and more room for results on short screens such as a phone in landscape.
+- Books and Papers have full-size touch targets, TalkBack reads each result as one item, and results keep their year and format readable at large font sizes.
 
 ## 1.2.1 — 2026-12-08
 

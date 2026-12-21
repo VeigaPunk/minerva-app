@@ -12,26 +12,30 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import com.minervaapk.data.Work;
+import com.minervaapk.download.DownloadState;
 
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
-/** Result cards: title, creator, metadata and a Download button. */
+/** Result cards: title, creator, metadata and a button that downloads, then opens. */
 final class WorkAdapter extends BaseAdapter {
     /** From this font scale the metadata gets its own line instead of being cut off beside the button. */
     private static final float LARGE_TEXT_SCALE = 1.3f;
 
     private final Ui ui;
     private final List<Work> works;
-    private final Consumer<Work> onDownload;
+    private final Function<Work, DownloadState> stateOf;
+    private final Consumer<Work> onAction;
     private final boolean largeText;
 
     /** Shows {@code works} live; the owner calls {@link #notifyDataSetChanged} after changing it. */
-    WorkAdapter(Ui ui, List<Work> works, Consumer<Work> onDownload) {
+    WorkAdapter(Ui ui, List<Work> works, Function<Work, DownloadState> stateOf, Consumer<Work> onAction) {
         this.ui = ui;
         this.works = works;
-        this.onDownload = onDownload;
+        this.stateOf = stateOf;
+        this.onAction = onAction;
         largeText = ui.context.getResources().getConfiguration().fontScale >= LARGE_TEXT_SCALE;
     }
 
@@ -57,7 +61,7 @@ final class WorkAdapter extends BaseAdapter {
 
     @Override
     public boolean isEnabled(int position) {
-        return false; // the card itself is not an action; its Download button is
+        return false; // the card itself is not an action; its button is
     }
 
     @Override
@@ -79,8 +83,45 @@ final class WorkAdapter extends BaseAdapter {
         String separator = detail.isEmpty() || extension.isEmpty() ? "" : ui.context.getString(R.string.meta_separator);
         Ui.bindOptional(holder.meta, detail + separator + extension);
 
-        holder.download.setContentDescription(ui.context.getString(R.string.download_description, title));
+        bindAction(holder.action, stateOf.apply(work), title);
         return row;
+    }
+
+    private void bindAction(Button action, DownloadState state, String title) {
+        int label;
+        int description;
+        int icon = 0;
+        switch (state) {
+            case PREPARING:
+                label = R.string.download_preparing;
+                description = R.string.download_preparing_description;
+                break;
+            case RUNNING:
+                label = R.string.download_running;
+                description = R.string.download_running_description;
+                break;
+            case DONE:
+                label = R.string.open;
+                description = R.string.open_description;
+                icon = R.drawable.ic_open;
+                break;
+            case FAILED:
+                label = R.string.retry;
+                description = R.string.download_retry_description;
+                icon = R.drawable.ic_download;
+                break;
+            default:
+                label = R.string.download;
+                description = R.string.download_description;
+                icon = R.drawable.ic_download;
+                break;
+        }
+        boolean busy = state == DownloadState.PREPARING || state == DownloadState.RUNNING;
+        action.setText(label);
+        action.setContentDescription(ui.context.getString(description, title));
+        action.setCompoundDrawablesRelativeWithIntrinsicBounds(icon, 0, 0, 0);
+        action.setEnabled(!busy);
+        action.setTextColor(ui.context.getColor(busy ? R.color.minerva_ink_muted : R.color.minerva_ink));
     }
 
     private View buildCard() {
@@ -119,17 +160,14 @@ final class WorkAdapter extends BaseAdapter {
                 ? new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
                 : new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-
-        holder.download = ui.tonalButton();
-        holder.download.setText(R.string.download);
-        holder.download.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_download, 0, 0, 0);
-        holder.download.setCompoundDrawablePadding(ui.px(R.dimen.minerva_download_icon_gap));
-        holder.download.setCompoundDrawableTintList(ColorStateList.valueOf(ui.context.getColor(R.color.minerva_ink)));
-        holder.download.setOnClickListener(v -> onDownload.accept(holder.work));
-        LinearLayout.LayoutParams downloadParams = new LinearLayout.LayoutParams(
+        holder.action = ui.tonalButton();
+        holder.action.setCompoundDrawablePadding(ui.px(R.dimen.minerva_download_icon_gap));
+        holder.action.setCompoundDrawableTintList(ColorStateList.valueOf(ui.context.getColor(R.color.minerva_ink)));
+        holder.action.setOnClickListener(v -> onAction.accept(holder.work));
+        LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ui.px(R.dimen.minerva_download_height));
-        downloadParams.setMarginStart(ui.px(R.dimen.minerva_small_gap));
-        footer.addView(holder.download, downloadParams);
+        actionParams.setMarginStart(ui.px(R.dimen.minerva_small_gap));
+        footer.addView(holder.action, actionParams);
         card.addView(footer, Ui.marginTop(
                 new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT),
                 ui.px(R.dimen.minerva_card_line_gap)));
@@ -147,6 +185,6 @@ final class WorkAdapter extends BaseAdapter {
         TextView title;
         TextView creator;
         TextView meta;
-        Button download;
+        Button action;
     }
 }

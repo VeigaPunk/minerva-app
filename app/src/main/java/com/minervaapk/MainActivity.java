@@ -2,6 +2,9 @@ package com.minervaapk;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.app.DownloadManager;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
@@ -32,12 +35,14 @@ import com.minervaapk.data.Category;
 import com.minervaapk.data.SearchCallback;
 import com.minervaapk.data.Work;
 import com.minervaapk.download.DownloadDispatcher;
+import com.minervaapk.download.DownloadState;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 
-/** Single screen: pick Books or Papers, search, download. Views are built in code. */
+/** Single screen: pick Books or Papers, search, download, open. Views are built in code. */
 public final class MainActivity extends Activity {
 
     private static final String KEY_QUERY = "minerva.query";
@@ -46,6 +51,7 @@ public final class MainActivity extends Activity {
     private static final String KEY_SUBMITTED = "minerva.submitted";
     private static final String KEY_ERROR = "minerva.error";
     private static final String KEY_WORKS = "minerva.works";
+    private static final String KEY_DOWNLOADS = "minerva.downloads";
     private static final String KEY_SCROLL_POSITION = "minerva.scroll.position";
     private static final String KEY_SCROLL_OFFSET = "minerva.scroll.offset";
 
@@ -95,17 +101,23 @@ public final class MainActivity extends Activity {
     private TextView stateTitle;
     private TextView stateBody;
     private TextView stateHint;
-    private Button retryButton;
+    private Button stateAction;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         repository = new CatalogRepository();
-        downloads = new DownloadDispatcher(getApplicationContext(),
-                id -> runOnUiThread(() -> showDownloadResult(id)));
+        downloads = (DownloadDispatcher) getLastNonConfigurationInstance();
+        if (downloads == null) {
+            downloads = new DownloadDispatcher(getApplicationContext());
+            if (savedInstanceState != null) {
+                downloads.restore(savedInstanceState.getBundle(KEY_DOWNLOADS));
+            }
+        }
+        downloads.setListener(this::onDownloadEvent);
         ui = new Ui(this);
         back = new BackToStart(this, this::resetToWelcome);
-        adapter = new WorkAdapter(ui, works, this::download);
+        adapter = new WorkAdapter(ui, works, downloads::stateOf, this::downloadOrOpen);
         compactHeight = getResources().getConfiguration().screenHeightDp < COMPACT_HEIGHT_DP;
 
         setContentView(buildScreen());
@@ -128,6 +140,7 @@ public final class MainActivity extends Activity {
         outState.putString(KEY_STATE, state.name());
         outState.putString(KEY_SUBMITTED, submittedQuery);
         outState.putString(KEY_ERROR, errorMessage);
+        outState.putBundle(KEY_DOWNLOADS, downloads.save());
         if (state != ScreenState.RESULTS) {
             return;
         }
@@ -140,6 +153,21 @@ public final class MainActivity extends Activity {
         outState.putInt(KEY_SCROLL_POSITION, resultsList.getFirstVisiblePosition());
         View first = resultsList.getChildAt(0);
         outState.putInt(KEY_SCROLL_OFFSET, first == null ? 0 : first.getTop() - resultsList.getPaddingTop());
+    }
+
+    /** Keeps following downloads through a rotation, including one that is still being prepared. */
+    @Override
+    public Object onRetainNonConfigurationInstance() {
+        return downloads;
+    }
+
+    /** Also runs when the notification shade closes, where a download may have been cancelled. */
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) {
+            downloads.refresh();
+        }
     }
 
     /** Android 12 and older; newer versions use the callback in {@link BackToStart}. */
@@ -157,7 +185,11 @@ public final class MainActivity extends Activity {
         searchGeneration++;
         repository.cancelPendingSearch();
         repository.getSearchExecutor().shutdownNow();
-        downloads.close();
+        if (isChangingConfigurations()) {
+            downloads.setListener(null);
+        } else {
+            downloads.close();
+        }
         if (toast != null) {
             toast.cancel();
         }
@@ -260,22 +292,56 @@ public final class MainActivity extends Activity {
         render(ScreenState.WELCOME);
     }
 
-    private void download(Work work) {
-        showToast(R.string.download_preparing, Toast.LENGTH_SHORT);
-        downloads.enqueue(work);
+    private void downloadOrOpen(Work work) {
+        if (downloads.stateOf(work) == DownloadState.DONE) {
+            open(work);
+        } else {
+            downloads.enqueue(work);
+        }
     }
 
-    /** Some links resolve on a worker thread, so the result may arrive after this screen is gone. */
-    private void showDownloadResult(long id) {
-        if (isFinishing() || isDestroyed()) {
+    private void open(Work work) {
+        Intent view = downloads.openIntent(work);
+        if (view == null) {
+            showToast(getString(R.string.open_missing), Toast.LENGTH_LONG);
             return;
         }
-        boolean started = id >= 0;
-        showToast(started ? R.string.download_started : R.string.download_unsupported,
-                started ? Toast.LENGTH_SHORT : Toast.LENGTH_LONG);
+        try {
+            startActivity(view);
+        } catch (ActivityNotFoundException | SecurityException noReader) {
+            showToast(getString(R.string.open_no_app, work.getExtension().toUpperCase(Locale.ROOT)), Toast.LENGTH_LONG);
+        }
     }
 
-    private void showToast(int message, int duration) {
+    private void openDownloads() {
+        try {
+            startActivity(new Intent(DownloadManager.ACTION_VIEW_DOWNLOADS));
+        } catch (ActivityNotFoundException | SecurityException noDownloadsApp) {
+            showToast(getString(R.string.downloads_unavailable), Toast.LENGTH_LONG);
+        }
+    }
+
+    private void onDownloadEvent(DownloadDispatcher.Event event) {
+        adapter.notifyDataSetChanged();
+        switch (event) {
+            case STARTED:
+                showToast(getString(R.string.download_started), Toast.LENGTH_SHORT);
+                break;
+            case NOT_STARTED:
+                showToast(getString(R.string.download_unsupported), Toast.LENGTH_LONG);
+                break;
+            case FAILED:
+                // In the background Download Manager's own notification says so; the button does here.
+                if (hasWindowFocus()) {
+                    showToast(getString(R.string.download_failed), Toast.LENGTH_LONG);
+                }
+                break;
+            default:
+                break;
+        }
+    }
+
+    private void showToast(String message, int duration) {
         if (toast != null) {
             toast.cancel();
         }
@@ -303,7 +369,9 @@ public final class MainActivity extends Activity {
 
         owlDisc.setVisibility(next == ScreenState.WELCOME && !compactHeight ? View.VISIBLE : View.GONE);
         spinner.setVisibility(next == ScreenState.LOADING ? View.VISIBLE : View.GONE);
-        retryButton.setVisibility(next == ScreenState.ERROR ? View.VISIBLE : View.GONE);
+        boolean retry = next == ScreenState.ERROR;
+        stateAction.setVisibility(retry || next == ScreenState.WELCOME ? View.VISIBLE : View.GONE);
+        stateAction.setText(retry ? R.string.retry : R.string.open_downloads);
         boolean books = category == Category.BOOKS;
         switch (next) {
             case WELCOME:
@@ -699,16 +767,17 @@ public final class MainActivity extends Activity {
         stateHint = ui.centered(R.style.TextAppearance_Minerva_StateHint);
         stateColumn.addView(stateHint, Ui.marginTop(Ui.wrap(), stateGap));
 
-        retryButton = ui.tonalButton();
-        retryButton.setText(R.string.retry);
-        int retryPadding = ui.px(R.dimen.minerva_retry_padding);
-        retryButton.setPaddingRelative(retryPadding, 0, retryPadding, 0);
-        retryButton.setOnClickListener(v -> {
-            if (!submittedQuery.isEmpty()) {
+        stateAction = ui.tonalButton();
+        int actionPadding = ui.px(R.dimen.minerva_retry_padding);
+        stateAction.setPaddingRelative(actionPadding, 0, actionPadding, 0);
+        stateAction.setOnClickListener(v -> {
+            if (state == ScreenState.WELCOME) {
+                openDownloads();
+            } else if (!submittedQuery.isEmpty()) {
                 startSearch(submittedQuery);
             }
         });
-        stateColumn.addView(retryButton, Ui.marginTop(
+        stateColumn.addView(stateAction, Ui.marginTop(
                 new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ui.px(R.dimen.minerva_download_height)),
                 ui.px(R.dimen.minerva_small_gap)));
         return stateScroll;

@@ -13,7 +13,7 @@
     <string name="empty_query">Type a title, author or topic first.</string>
 
     <string name="how_label">How it works</string>
-    <string name="how_body">Search, choose a result, then find it in Downloads.</string>
+    <string name="how_body">Search, download a result, then open it here or from Downloads.</string>
 
     <string name="welcome_title">What would you like to read?</string>
     <string name="welcome_hint_books">Try “Middlemarch” or “Jane Austen”.</string>
@@ -35,7 +35,19 @@
     <string name="meta_separator">\u0020·\u0020</string>
     <string name="download">Download</string>
     <string name="download_description">Download %1$s</string>
-    <string name="download_preparing">Preparing download…</string>
-    <string name="download_started">Download started · Downloads</string>
+    <string name="download_preparing">Preparing…</string>
+    <string name="download_preparing_description">Preparing %1$s</string>
+    <string name="download_running">Downloading…</string>
+    <string name="download_running_description">Downloading %1$s</string>
+    <string name="download_retry_description">Try downloading %1$s again</string>
+    <string name="download_started">Download started. It will be saved in Downloads.</string>
+    <string name="download_failed">A download didn’t finish. Try it again, or choose another result.</string>
     <string name="download_unsupported">Couldn’t start this download. Check that Download Manager is enabled, or try another result.</string>
+
+    <string name="open">Open</string>
+    <string name="open_description">Open %1$s</string>
+    <string name="open_missing">That file is no longer in Downloads. You can download it again.</string>
+    <string name="open_no_app">No app on this device opens %1$s files. The file is saved in Downloads.</string>
+    <string name="open_downloads">Open Downloads</string>
+    <string name="downloads_unavailable">Couldn’t open Downloads. Look for it in your Files app.</string>
 </resources>
