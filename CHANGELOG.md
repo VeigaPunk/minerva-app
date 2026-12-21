@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.3.0 — 2026-12-21
 
 - Much smaller APK: the bundled fonts leave out icon glyphs the app never used, and release builds are shrunk.
 - Rotating or leaving the screen right after tapping Download no longer drops the download.
