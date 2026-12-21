@@ -1,49 +1,92 @@
 package com.minervaapk.download;
 
+import android.annotation.SuppressLint;
 import android.app.DownloadManager;
+import android.content.BroadcastReceiver;
 import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.database.Cursor;
 import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
 import android.os.Environment;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.ParcelFileDescriptor;
 
 import com.minervaapk.data.CatalogUrls;
 import com.minervaapk.data.PdfProbe;
 import com.minervaapk.data.Work;
 
 import java.io.IOException;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
 
+/**
+ * Hands works to Android's Download Manager and follows them until they can be opened. Survives a
+ * rotation with its screen. Call it from the main thread, which is also where it reports back.
+ */
 public final class DownloadDispatcher {
-    /** Receives the DownloadManager id, or -1 when the download could not be started. */
-    public interface Callback { void onResult(long downloadId); }
+    public enum Event { STARTED, NOT_STARTED, FAILED, CHANGED }
 
+    /** Some download changed state; ask {@link #stateOf} for the new one. */
+    public interface Listener { void onDownloadEvent(Event event); }
+
+    private static final String KEY_URLS = "urls";
+    private static final String KEY_IDS = "ids";
+
+    private final Context context;
     private final DownloadManager manager;
     private final DownloadLinks links = new DownloadLinks();
     private final PdfProbe pdfs = new PdfProbe();
+    private final DownloadStates states = new DownloadStates();
+    private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService executor = Executors.newSingleThreadExecutor(task -> {
         Thread thread = new Thread(task, "Minerva download");
         thread.setDaemon(true);
         return thread;
     });
+    private final BroadcastReceiver finished = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context receiverContext, Intent intent) { refresh(); }
+    };
 
-    /** Cleared on close, so a download still being prepared does not hold on to the closed screen. */
-    private volatile Callback callback;
+    /** The screen on show; null between two screens and after {@link #close}. */
+    private Listener listener;
 
-    /** {@code callback} may run on a worker thread. */
-    public DownloadDispatcher(Context context, Callback callback) {
-        this.callback = callback;
+    @SuppressLint("UnspecifiedRegisterReceiverFlag") // the flag exists, and is required, from Android 13
+    public DownloadDispatcher(Context applicationContext) {
+        context = applicationContext;
         manager = context.getSystemService(DownloadManager.class);
+        IntentFilter filter = new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
+        // Download Manager is another app, so the receiver must be exported. It trusts nothing in the
+        // broadcast: any sender can only make Minerva look up its own downloads again.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            context.registerReceiver(finished, filter, Context.RECEIVER_EXPORTED);
+        } else {
+            context.registerReceiver(finished, filter);
+        }
     }
+
+    public void setListener(Listener listener) { this.listener = listener; }
+
+    public DownloadState stateOf(Work work) { return states.get(work.getDownloadUrl()); }
 
     /**
      * Links that need resolving are resolved to their file URL, and PDF links are checked to serve a PDF,
-     * off the caller's thread; other works enqueue immediately.
+     * off the main thread; other works enqueue immediately. A work already on its way is left alone.
      */
     public void enqueue(Work work) {
+        if (!states.prepare(work.getDownloadUrl())) return;
+        report(Event.CHANGED);
         boolean pdf = "pdf".equals(work.getExtension());
         if (!pdf && !links.needsResolving(work.getDownloadUrl())) {
-            deliver(tryEnqueue(work, work.getDownloadUrl()));
+            deliver(work, tryEnqueue(work, work.getDownloadUrl()));
             return;
         }
         try {
@@ -56,16 +99,87 @@ public final class DownloadDispatcher {
                 } catch (IOException | RuntimeException failure) {
                     id = -1;
                 }
-                deliver(id);
+                long result = id;
+                main.post(() -> deliver(work, result));
             });
         } catch (RejectedExecutionException closed) {
-            deliver(-1);
+            deliver(work, -1);
         }
     }
 
-    private void deliver(long downloadId) {
-        Callback current = callback;
-        if (current != null) current.onResult(downloadId);
+    private void deliver(Work work, long downloadId) {
+        states.started(work.getDownloadUrl(), downloadId);
+        report(downloadId >= 0 ? Event.STARTED : Event.NOT_STARTED);
+    }
+
+    private void report(Event event) {
+        if (listener != null) listener.onDownloadEvent(event);
+    }
+
+    /** Asks Download Manager how the known downloads are doing. */
+    public void refresh() {
+        Collection<Long> known = states.ids().values();
+        if (manager == null || known.isEmpty()) return;
+        long[] ids = known.stream().mapToLong(Long::longValue).toArray();
+        Map<Long, DownloadState> reported = new HashMap<>();
+        try (Cursor rows = manager.query(new DownloadManager.Query().setFilterById(ids))) {
+            if (rows == null) return;
+            int id = rows.getColumnIndexOrThrow(DownloadManager.COLUMN_ID);
+            int status = rows.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS);
+            while (rows.moveToNext()) reported.put(rows.getLong(id), state(rows.getInt(status)));
+        } catch (RuntimeException unavailable) {
+            return; // Keep the last known states; the next refresh asks again.
+        }
+        report(states.update(reported) ? Event.FAILED : Event.CHANGED);
+    }
+
+    private static DownloadState state(int status) {
+        switch (status) {
+            case DownloadManager.STATUS_SUCCESSFUL: return DownloadState.DONE;
+            case DownloadManager.STATUS_FAILED: return DownloadState.FAILED;
+            default: return DownloadState.RUNNING;
+        }
+    }
+
+    /** An intent that opens a finished download, or null when the file is gone. */
+    public Intent openIntent(Work work) {
+        long id = states.id(work.getDownloadUrl());
+        Uri file = null;
+        if (manager != null && id >= 0) {
+            try (ParcelFileDescriptor present = manager.openDownloadedFile(id)) {
+                file = manager.getUriForDownloadedFile(id);
+            } catch (IOException | RuntimeException missing) {
+                // Deleted or moved since it finished.
+            }
+        }
+        if (file == null) {
+            states.forget(work.getDownloadUrl());
+            report(Event.CHANGED);
+            return null;
+        }
+        return new Intent(Intent.ACTION_VIEW)
+                .setDataAndType(file, mimeType(work.getExtension()))
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+    }
+
+    /** The downloads worth finding again if Android ends the app in the background. */
+    public Bundle save() {
+        Map<String, Long> ids = states.ids();
+        Bundle saved = new Bundle();
+        saved.putStringArray(KEY_URLS, ids.keySet().toArray(new String[0]));
+        saved.putLongArray(KEY_IDS, ids.values().stream().mapToLong(Long::longValue).toArray());
+        return saved;
+    }
+
+    public void restore(Bundle saved) {
+        String[] urls = saved == null ? null : saved.getStringArray(KEY_URLS);
+        long[] ids = saved == null ? null : saved.getLongArray(KEY_IDS);
+        if (urls == null || ids == null || urls.length != ids.length) return;
+        for (int i = 0; i < urls.length; i++) states.restore(urls[i], ids[i]);
+    }
+
+    private static String mimeType(String extension) {
+        return "epub".equals(extension) ? "application/epub+zip" : "application/pdf";
     }
 
     private long tryEnqueue(Work work, String url) {
@@ -85,16 +199,17 @@ public final class DownloadDispatcher {
         DownloadManager.Request request = new DownloadManager.Request(Uri.parse(url))
                 .setTitle(filename)
                 .setDescription("Downloading with Minerva APK")
-                .setMimeType("epub".equals(extension) ? "application/epub+zip" : "application/pdf")
+                .setMimeType(mimeType(extension))
                 .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
                 .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, filename);
         // The unmodified Android network policy allows all network types.
         return manager.enqueue(request);
     }
 
-    /** Stops reporting results; downloads already asked for still start, even after a rotation. */
+    /** Stops reporting; downloads already asked for still start. */
     public void close() {
-        callback = null;
+        listener = null;
+        context.unregisterReceiver(finished);
         executor.shutdown();
     }
 }

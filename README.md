@@ -16,7 +16,7 @@ No account. No sign-up. No AI assistant in the middle.
 
 1. Type a book title, author, paper topic, arXiv ID, or DOI.
 2. Choose a result and tap **Download**.
-3. Find your document in your phone's **Downloads** folder.
+3. When the button changes to **Open**, tap it to read in your own EPUB or PDF app, or find the file in your phone's **Downloads** folder.
 
 **Books** come from LibGen first, with Project Gutenberg's public-domain collection as a fallback. **Papers** with a DOI are fetched from Sci-Hub first. Keyword paper searches resolve candidate DOIs through Crossref and then try Sci-Hub, falling back to arXiv and Semantic Scholar. Mirrors rotate, can be blocked by a network or region, and availability varies, so not every title or paper can be fetched.
 
