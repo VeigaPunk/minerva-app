@@ -1,0 +1,1 @@
+A result's button now follows its download and opens the finished file. Open Downloads is on the start screen, Back returns there from results, and the search field has a clear button. Rotating the screen no longer drops a download. The app is much smaller, with better large-text and TalkBack support.

@@ -8,6 +8,8 @@ Third-party components keep their own licenses.
 
 ## jsoup 1.18.3
 
+This text ships with the app at `app/src/main/res/raw/jsoup_license.txt`.
+
 Copyright (c) 2009-2025 Jonathan Hedley (https://jsoup.org/)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
