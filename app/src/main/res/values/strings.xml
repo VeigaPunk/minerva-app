@@ -9,6 +9,7 @@
     <string name="search_hint_books">Title or author</string>
     <string name="search_hint_papers">Topic, arXiv ID or DOI</string>
     <string name="search_action">Search</string>
+    <string name="clear_action">Clear search</string>
     <string name="empty_query">Type a title, author or topic first.</string>
 
     <string name="how_label">How it works</string>
