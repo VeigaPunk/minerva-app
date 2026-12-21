@@ -27,7 +27,12 @@ public final class DownloadDispatcher {
         return thread;
     });
 
-    public DownloadDispatcher(Context context) {
+    /** Cleared on close, so a download still being prepared does not hold on to the closed screen. */
+    private volatile Callback callback;
+
+    /** {@code callback} may run on a worker thread. */
+    public DownloadDispatcher(Context context, Callback callback) {
+        this.callback = callback;
         manager = context.getSystemService(DownloadManager.class);
     }
 
@@ -35,10 +40,10 @@ public final class DownloadDispatcher {
      * Links that need resolving are resolved to their file URL, and PDF links are checked to serve a PDF,
      * off the caller's thread; other works enqueue immediately.
      */
-    public void enqueue(Work work, Callback callback) {
+    public void enqueue(Work work) {
         boolean pdf = "pdf".equals(work.getExtension());
         if (!pdf && !links.needsResolving(work.getDownloadUrl())) {
-            callback.onResult(tryEnqueue(work, work.getDownloadUrl()));
+            deliver(tryEnqueue(work, work.getDownloadUrl()));
             return;
         }
         try {
@@ -51,11 +56,16 @@ public final class DownloadDispatcher {
                 } catch (IOException | RuntimeException failure) {
                     id = -1;
                 }
-                callback.onResult(id);
+                deliver(id);
             });
         } catch (RejectedExecutionException closed) {
-            callback.onResult(-1);
+            deliver(-1);
         }
+    }
+
+    private void deliver(long downloadId) {
+        Callback current = callback;
+        if (current != null) current.onResult(downloadId);
     }
 
     private long tryEnqueue(Work work, String url) {
@@ -82,7 +92,9 @@ public final class DownloadDispatcher {
         return manager.enqueue(request);
     }
 
+    /** Stops reporting results; downloads already asked for still start, even after a rotation. */
     public void close() {
-        executor.shutdownNow();
+        callback = null;
+        executor.shutdown();
     }
 }
