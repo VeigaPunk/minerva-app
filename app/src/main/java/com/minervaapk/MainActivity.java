@@ -1,25 +1,18 @@
 package com.minervaapk;
 
 import android.app.Activity;
-import android.content.Context;
 import android.content.res.ColorStateList;
-import android.graphics.Insets;
 import android.graphics.drawable.ColorDrawable;
-import android.os.Build;
 import android.os.Bundle;
 import android.text.Editable;
-import android.text.TextUtils;
 import android.text.TextWatcher;
-import android.view.DisplayCutout;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.WindowInsets;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
-import android.widget.BaseAdapter;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
@@ -41,7 +34,6 @@ import com.minervaapk.download.DownloadDispatcher;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 /** Single screen: pick Books or Papers, search, download. Views are built in code. */
 public final class MainActivity extends Activity {
@@ -73,6 +65,7 @@ public final class MainActivity extends Activity {
     private CatalogRepository repository;
     private DownloadDispatcher downloads;
     private WorkAdapter adapter;
+    private Ui ui;
     private Toast toast;
 
     private Category category = Category.BOOKS;
@@ -105,11 +98,16 @@ public final class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
         repository = new CatalogRepository();
         downloads = new DownloadDispatcher(getApplicationContext());
-        adapter = new WorkAdapter();
+        ui = new Ui(this);
+        adapter = new WorkAdapter(ui, works, this::download);
         compactHeight = getResources().getConfiguration().screenHeightDp < COMPACT_HEIGHT_DP;
 
         setContentView(buildScreen());
-        enableEdgeToEdge();
+        int gutter = ui.px(R.dimen.minerva_gutter);
+        EdgeToEdge.install(getWindow(), root, bottom -> {
+            resultsList.setPadding(0, 0, 0, bottom + gutter);
+            stateScroll.setPadding(0, 0, 0, bottom);
+        });
         restore(savedInstanceState);
         queryField.addTextChangedListener(new QueryWatcher());
         // Keep the field unfocused on launch so the screen opens calm, without a cursor ring.
@@ -331,14 +329,9 @@ public final class MainActivity extends Activity {
     }
 
     private void setStateText(String title, String body, String hint) {
-        bindOptional(stateTitle, title);
-        bindOptional(stateBody, body);
-        bindOptional(stateHint, hint);
-    }
-
-    private static void bindOptional(TextView view, String text) {
-        view.setText(text);
-        view.setVisibility(TextUtils.isEmpty(text) ? View.GONE : View.VISIBLE);
+        Ui.bindOptional(stateTitle, title);
+        Ui.bindOptional(stateBody, body);
+        Ui.bindOptional(stateHint, hint);
     }
 
     private void updateCategoryViews() {
@@ -455,53 +448,6 @@ public final class MainActivity extends Activity {
         }
     }
 
-    // ---------------------------------------------------------------- window insets
-
-    private void enableEdgeToEdge() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            // No-op on API 35+, where edge-to-edge is already enforced for targetSdk 35+.
-            getWindow().setDecorFitsSystemWindows(false);
-        } else {
-            View decor = getWindow().getDecorView();
-            decor.setSystemUiVisibility(decor.getSystemUiVisibility()
-                    | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                    | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                    | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
-        }
-        final int gutter = px(R.dimen.minerva_gutter);
-        root.setOnApplyWindowInsetsListener((view, insets) -> {
-            int left;
-            int top;
-            int right;
-            int bottom;
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                Insets bars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
-                Insets ime = insets.getInsets(WindowInsets.Type.ime());
-                left = bars.left;
-                top = bars.top;
-                right = bars.right;
-                bottom = Math.max(bars.bottom, ime.bottom);
-            } else {
-                // API 29: with adjustResize, the system window inset already includes the keyboard.
-                left = insets.getSystemWindowInsetLeft();
-                top = insets.getSystemWindowInsetTop();
-                right = insets.getSystemWindowInsetRight();
-                bottom = insets.getSystemWindowInsetBottom();
-                DisplayCutout cutout = insets.getDisplayCutout();
-                if (cutout != null) {
-                    left = Math.max(left, cutout.getSafeInsetLeft());
-                    top = Math.max(top, cutout.getSafeInsetTop());
-                    right = Math.max(right, cutout.getSafeInsetRight());
-                }
-            }
-            view.setPadding(left, top, right, 0);
-            // Lists scroll beneath the navigation bar / keyboard instead of stopping short of it.
-            resultsList.setPadding(0, 0, 0, bottom + gutter);
-            stateScroll.setPadding(0, 0, 0, bottom);
-            return insets;
-        });
-    }
-
     // ---------------------------------------------------------------- view construction
 
     private View buildScreen() {
@@ -514,47 +460,47 @@ public final class MainActivity extends Activity {
         screen.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         root = screen;
 
-        LinearLayout column = new MaxWidthLinearLayout(this, px(R.dimen.minerva_content_max_width));
+        LinearLayout column = new MaxWidthLinearLayout(this, ui.px(R.dimen.minerva_content_max_width));
         column.setOrientation(LinearLayout.VERTICAL);
-        int gutter = px(R.dimen.minerva_gutter);
-        column.setPadding(gutter, px(R.dimen.minerva_header_top), gutter, 0);
+        int gutter = ui.px(R.dimen.minerva_gutter);
+        column.setPadding(gutter, ui.px(R.dimen.minerva_header_top), gutter, 0);
         screen.addView(column, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT,
                 Gravity.CENTER_HORIZONTAL));
 
-        TextView brand = text(R.style.TextAppearance_Minerva_Brand);
+        TextView brand = ui.text(R.style.TextAppearance_Minerva_Brand);
         brand.setText(R.string.app_name);
         brand.setAccessibilityHeading(true);
         column.addView(brand);
 
-        TextView tagline = text(R.style.TextAppearance_Minerva_Subtitle);
+        TextView tagline = ui.text(R.style.TextAppearance_Minerva_Subtitle);
         tagline.setText(R.string.tagline);
         // Short windows keep their height for results; the how-it-works row below still explains the app.
         tagline.setVisibility(compactHeight ? View.GONE : View.VISIBLE);
-        column.addView(tagline, marginTop(wrap(), px(R.dimen.minerva_tagline_gap)));
+        column.addView(tagline, Ui.marginTop(Ui.wrap(), ui.px(R.dimen.minerva_tagline_gap)));
 
-        column.addView(buildSegments(), marginTop(
-                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(R.dimen.minerva_segment_height)),
-                px(R.dimen.minerva_section_gap)));
+        column.addView(buildSegments(), Ui.marginTop(
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ui.px(R.dimen.minerva_segment_height)),
+                ui.px(R.dimen.minerva_section_gap)));
 
-        column.addView(buildSearchBar(), marginTop(
-                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(R.dimen.minerva_search_height)),
-                px(R.dimen.minerva_search_gap)));
+        column.addView(buildSearchBar(), Ui.marginTop(
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ui.px(R.dimen.minerva_search_height)),
+                ui.px(R.dimen.minerva_search_gap)));
 
-        helperText = text(R.style.TextAppearance_Minerva_Helper);
-        helperText.setPaddingRelative(px(R.dimen.minerva_helper_padding_start), 0, 0, 0);
+        helperText = ui.text(R.style.TextAppearance_Minerva_Helper);
+        helperText.setPaddingRelative(ui.px(R.dimen.minerva_helper_padding_start), 0, 0, 0);
         helperText.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        column.addView(helperText, marginTop(wrap(), px(R.dimen.minerva_small_gap)));
+        column.addView(helperText, Ui.marginTop(Ui.wrap(), ui.px(R.dimen.minerva_small_gap)));
 
-        column.addView(buildHowItWorks(), marginTop(
+        column.addView(buildHowItWorks(), Ui.marginTop(
                 new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT),
-                px(R.dimen.minerva_how_gap)));
+                ui.px(R.dimen.minerva_how_gap)));
 
         FrameLayout body = new FrameLayout(this);
-        body.addView(buildResultsList(), matchParent());
-        body.addView(buildStatePanel(), matchParent());
+        body.addView(buildResultsList(), Ui.matchParent());
+        body.addView(buildStatePanel(), Ui.matchParent());
         LinearLayout.LayoutParams bodyParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
-        bodyParams.topMargin = px(R.dimen.minerva_section_gap);
+        bodyParams.topMargin = ui.px(R.dimen.minerva_section_gap);
         column.addView(body, bodyParams);
         return screen;
     }
@@ -567,24 +513,24 @@ public final class MainActivity extends Activity {
         boolean inline = getResources().getBoolean(R.bool.minerva_how_inline);
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(inline ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
-        row.setPaddingRelative(px(R.dimen.minerva_helper_padding_start), 0, 0, 0);
+        row.setPaddingRelative(ui.px(R.dimen.minerva_helper_padding_start), 0, 0, 0);
         // TalkBack reads label and sentence together as one stop.
         row.setScreenReaderFocusable(true);
 
-        TextView label = text(R.style.TextAppearance_Minerva_Label);
+        TextView label = ui.text(R.style.TextAppearance_Minerva_Label);
         label.setText(R.string.how_label);
-        LinearLayout.LayoutParams labelParams = wrap();
+        LinearLayout.LayoutParams labelParams = Ui.wrap();
         if (inline) {
-            labelParams.setMarginEnd(px(R.dimen.minerva_small_gap));
+            labelParams.setMarginEnd(ui.px(R.dimen.minerva_small_gap));
         }
         row.addView(label, labelParams);
 
-        TextView body = text(R.style.TextAppearance_Minerva_HowBody);
+        TextView body = ui.text(R.style.TextAppearance_Minerva_HowBody);
         body.setText(R.string.how_body);
         row.addView(body, inline
                 ? new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-                : marginTop(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.WRAP_CONTENT), px(R.dimen.minerva_how_label_gap)));
+                : Ui.marginTop(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT), ui.px(R.dimen.minerva_how_label_gap)));
         return row;
     }
 
@@ -592,7 +538,7 @@ public final class MainActivity extends Activity {
         LinearLayout track = new LinearLayout(this);
         track.setOrientation(LinearLayout.HORIZONTAL);
         track.setBackgroundResource(R.drawable.bg_segment_track);
-        int inset = px(R.dimen.minerva_segment_inset);
+        int inset = ui.px(R.dimen.minerva_segment_inset);
         track.setPadding(inset, inset, inset, inset);
 
         booksSegment = segment(R.string.category_books, Category.BOOKS);
@@ -603,7 +549,7 @@ public final class MainActivity extends Activity {
     }
 
     private TextView segment(int label, Category value) {
-        TextView segment = text(R.style.TextAppearance_Minerva_Segment);
+        TextView segment = ui.text(R.style.TextAppearance_Minerva_Segment);
         segment.setText(label);
         segment.setGravity(Gravity.CENTER);
         segment.setBackgroundResource(R.drawable.bg_segment);
@@ -629,7 +575,7 @@ public final class MainActivity extends Activity {
         queryField.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
         queryField.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
         queryField.setSaveEnabled(false); // restored explicitly from the instance bundle
-        queryField.setPaddingRelative(px(R.dimen.minerva_input_padding_start), 0, px(R.dimen.minerva_small_gap), 0);
+        queryField.setPaddingRelative(ui.px(R.dimen.minerva_input_padding_start), 0, ui.px(R.dimen.minerva_small_gap), 0);
         queryField.setOnEditorActionListener((v, actionId, event) -> {
             boolean enterKey = event != null
                     && event.getKeyCode() == KeyEvent.KEYCODE_ENTER
@@ -647,14 +593,14 @@ public final class MainActivity extends Activity {
         search.setImageTintList(ColorStateList.valueOf(getColor(R.color.minerva_on_accent)));
         search.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
         search.setBackgroundResource(R.drawable.btn_search);
-        int iconPadding = px(R.dimen.minerva_search_icon_padding);
+        int iconPadding = ui.px(R.dimen.minerva_search_icon_padding);
         search.setPadding(iconPadding, iconPadding, iconPadding, iconPadding);
         search.setContentDescription(getString(R.string.search_action));
         search.setTooltipText(getString(R.string.search_action));
         search.setOnClickListener(v -> submitSearch());
-        int size = px(R.dimen.minerva_search_button);
+        int size = ui.px(R.dimen.minerva_search_button);
         LinearLayout.LayoutParams searchParams = new LinearLayout.LayoutParams(size, size);
-        searchParams.setMarginEnd(px(R.dimen.minerva_search_button_margin));
+        searchParams.setMarginEnd(ui.px(R.dimen.minerva_search_button_margin));
         bar.addView(search, searchParams);
         return bar;
     }
@@ -668,19 +614,19 @@ public final class MainActivity extends Activity {
         resultsList.setItemsCanFocus(true);
         resultsList.setScrollBarStyle(View.SCROLLBARS_OUTSIDE_OVERLAY);
         resultsList.setVerticalFadingEdgeEnabled(true);
-        resultsList.setFadingEdgeLength(px(R.dimen.minerva_list_fade));
+        resultsList.setFadingEdgeLength(ui.px(R.dimen.minerva_list_fade));
 
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.HORIZONTAL);
-        int gap = px(R.dimen.minerva_helper_padding_start);
-        header.setPadding(gap, 0, gap, px(R.dimen.minerva_results_header_gap));
-        TextView label = text(R.style.TextAppearance_Minerva_Label);
+        int gap = ui.px(R.dimen.minerva_helper_padding_start);
+        header.setPadding(gap, 0, gap, ui.px(R.dimen.minerva_results_header_gap));
+        TextView label = ui.text(R.style.TextAppearance_Minerva_Label);
         label.setText(R.string.results_label);
         label.setAccessibilityHeading(true);
         header.addView(label, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        resultsCount = text(R.style.TextAppearance_Minerva_Label);
+        resultsCount = ui.text(R.style.TextAppearance_Minerva_Label);
         resultsCount.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        header.addView(resultsCount, wrap());
+        header.addView(resultsCount, Ui.wrap());
         resultsList.addHeaderView(header, null, false);
 
         resultsList.setAdapter(adapter);
@@ -692,10 +638,10 @@ public final class MainActivity extends Activity {
         stateScroll.setFillViewport(true);
         stateScroll.setClipToPadding(false);
 
-        stateColumn = new MaxWidthLinearLayout(this, px(R.dimen.minerva_state_max_width));
+        stateColumn = new MaxWidthLinearLayout(this, ui.px(R.dimen.minerva_state_max_width));
         stateColumn.setOrientation(LinearLayout.VERTICAL);
         stateColumn.setGravity(Gravity.CENTER);
-        stateColumn.setPadding(0, 0, 0, compactHeight ? 0 : px(R.dimen.minerva_state_optical_lift));
+        stateColumn.setPadding(0, 0, 0, compactHeight ? 0 : ui.px(R.dimen.minerva_state_optical_lift));
         stateColumn.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         stateScroll.addView(stateColumn, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT,
@@ -711,9 +657,9 @@ public final class MainActivity extends Activity {
         ImageView owl = new ImageView(this);
         owl.setImageResource(R.drawable.ic_wisdom_owl_foreground);
         owl.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        int art = px(R.dimen.minerva_owl_art);
+        int art = ui.px(R.dimen.minerva_owl_art);
         disc.addView(owl, new FrameLayout.LayoutParams(art, art, Gravity.CENTER));
-        int discSize = px(R.dimen.minerva_owl_disc);
+        int discSize = ui.px(R.dimen.minerva_owl_disc);
         stateColumn.addView(disc, new LinearLayout.LayoutParams(discSize, discSize));
         owlDisc = disc;
 
@@ -721,138 +667,31 @@ public final class MainActivity extends Activity {
         spinner.setIndeterminate(true);
         spinner.setIndeterminateTintList(ColorStateList.valueOf(getColor(R.color.minerva_ink_secondary)));
         spinner.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        int spinnerSize = px(R.dimen.minerva_spinner);
+        int spinnerSize = ui.px(R.dimen.minerva_spinner);
         stateColumn.addView(spinner, new LinearLayout.LayoutParams(spinnerSize, spinnerSize));
 
-        int stateGap = px(R.dimen.minerva_state_gap);
-        stateTitle = centered(R.style.TextAppearance_Minerva_StateTitle);
+        int stateGap = ui.px(R.dimen.minerva_state_gap);
+        stateTitle = ui.centered(R.style.TextAppearance_Minerva_StateTitle);
         stateTitle.setAccessibilityHeading(true);
-        stateColumn.addView(stateTitle, marginTop(wrap(), stateGap));
-        stateBody = centered(R.style.TextAppearance_Minerva_StateBody);
-        stateColumn.addView(stateBody, marginTop(wrap(), px(R.dimen.minerva_small_gap)));
-        stateHint = centered(R.style.TextAppearance_Minerva_StateHint);
-        stateColumn.addView(stateHint, marginTop(wrap(), stateGap));
+        stateColumn.addView(stateTitle, Ui.marginTop(Ui.wrap(), stateGap));
+        stateBody = ui.centered(R.style.TextAppearance_Minerva_StateBody);
+        stateColumn.addView(stateBody, Ui.marginTop(Ui.wrap(), ui.px(R.dimen.minerva_small_gap)));
+        stateHint = ui.centered(R.style.TextAppearance_Minerva_StateHint);
+        stateColumn.addView(stateHint, Ui.marginTop(Ui.wrap(), stateGap));
 
-        retryButton = tonalButton();
+        retryButton = ui.tonalButton();
         retryButton.setText(R.string.retry);
-        int retryPadding = px(R.dimen.minerva_retry_padding);
+        int retryPadding = ui.px(R.dimen.minerva_retry_padding);
         retryButton.setPaddingRelative(retryPadding, 0, retryPadding, 0);
         retryButton.setOnClickListener(v -> {
             if (!submittedQuery.isEmpty()) {
                 startSearch(submittedQuery);
             }
         });
-        stateColumn.addView(retryButton, marginTop(
-                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, px(R.dimen.minerva_download_height)),
-                px(R.dimen.minerva_small_gap)));
+        stateColumn.addView(retryButton, Ui.marginTop(
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ui.px(R.dimen.minerva_download_height)),
+                ui.px(R.dimen.minerva_small_gap)));
         return stateScroll;
-    }
-
-    private View buildCard() {
-        FrameLayout slot = new FrameLayout(this);
-        slot.setPadding(0, 0, 0, px(R.dimen.minerva_card_gap));
-
-        LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackgroundResource(R.drawable.bg_card);
-        int padding = px(R.dimen.minerva_card_padding);
-        card.setPadding(padding, padding, padding, px(R.dimen.minerva_card_padding_bottom));
-        slot.addView(card, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        RowHolder holder = new RowHolder();
-        holder.title = text(R.style.TextAppearance_Minerva_CardTitle);
-        holder.title.setMaxLines(3);
-        holder.title.setEllipsize(TextUtils.TruncateAt.END);
-        card.addView(holder.title, wrap());
-
-        holder.creator = text(R.style.TextAppearance_Minerva_CardBody);
-        holder.creator.setMaxLines(2);
-        holder.creator.setEllipsize(TextUtils.TruncateAt.END);
-        card.addView(holder.creator, marginTop(wrap(), px(R.dimen.minerva_card_line_gap)));
-
-        LinearLayout footer = new LinearLayout(this);
-        footer.setOrientation(LinearLayout.HORIZONTAL);
-        footer.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
-        holder.meta = text(R.style.TextAppearance_Minerva_CardMeta);
-        holder.meta.setSingleLine(true);
-        holder.meta.setEllipsize(TextUtils.TruncateAt.END);
-        footer.addView(holder.meta, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-        holder.download = tonalButton();
-        holder.download.setText(R.string.download);
-        holder.download.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_download, 0, 0, 0);
-        holder.download.setCompoundDrawablePadding(px(R.dimen.minerva_download_icon_gap));
-        holder.download.setCompoundDrawableTintList(ColorStateList.valueOf(getColor(R.color.minerva_ink)));
-        holder.download.setOnClickListener(downloadClick);
-        LinearLayout.LayoutParams downloadParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, px(R.dimen.minerva_download_height));
-        downloadParams.setMarginStart(px(R.dimen.minerva_small_gap));
-        footer.addView(holder.download, downloadParams);
-        card.addView(footer, marginTop(
-                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT),
-                px(R.dimen.minerva_card_line_gap)));
-
-        slot.setTag(holder);
-        return slot;
-    }
-
-    private Button tonalButton() {
-        Button button = new Button(this, null, 0, 0);
-        button.setTextAppearance(R.style.TextAppearance_Minerva_Button);
-        button.setAllCaps(false);
-        button.setGravity(Gravity.CENTER);
-        button.setBackgroundResource(R.drawable.btn_tonal);
-        int horizontal = px(R.dimen.minerva_download_padding);
-        button.setPaddingRelative(horizontal, 0, horizontal, 0);
-        button.setMinWidth(px(R.dimen.minerva_download_height));
-        button.setFocusable(true);
-        return button;
-    }
-
-    private final View.OnClickListener downloadClick = v -> {
-        Object tag = v.getTag();
-        if (tag instanceof Integer) {
-            int position = (Integer) tag;
-            if (position >= 0 && position < works.size()) {
-                download(works.get(position));
-            }
-        }
-    };
-
-    // ---------------------------------------------------------------- small helpers
-
-    private int px(int dimen) {
-        return getResources().getDimensionPixelSize(dimen);
-    }
-
-    private TextView text(int appearance) {
-        TextView view = new TextView(this);
-        view.setTextAppearance(appearance);
-        return view;
-    }
-
-    private TextView centered(int appearance) {
-        TextView view = text(appearance);
-        view.setGravity(Gravity.CENTER_HORIZONTAL);
-        return view;
-    }
-
-    private static LinearLayout.LayoutParams wrap() {
-        return new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-    }
-
-    private static FrameLayout.LayoutParams matchParent() {
-        return new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
-    }
-
-    private static LinearLayout.LayoutParams marginTop(LinearLayout.LayoutParams params, int margin) {
-        params.topMargin = margin;
-        return params;
-    }
-
-    private static String plain(String value) {
-        return value == null ? "" : value.trim();
     }
 
     private static final View.AccessibilityDelegate RADIO_SEMANTICS = new View.AccessibilityDelegate() {
@@ -883,83 +722,6 @@ public final class MainActivity extends Activity {
             if (s.toString().trim().isEmpty() && state != ScreenState.WELCOME) {
                 resetToWelcome();
             }
-        }
-    }
-
-    private static final class RowHolder {
-        TextView title;
-        TextView creator;
-        TextView meta;
-        Button download;
-    }
-
-    private final class WorkAdapter extends BaseAdapter {
-        @Override
-        public int getCount() {
-            return works.size();
-        }
-
-        @Override
-        public Work getItem(int position) {
-            return works.get(position);
-        }
-
-        @Override
-        public long getItemId(int position) {
-            return position;
-        }
-
-        @Override
-        public boolean areAllItemsEnabled() {
-            return false;
-        }
-
-        @Override
-        public boolean isEnabled(int position) {
-            return false; // the card itself is not an action; its Download button is
-        }
-
-        @Override
-        public View getView(int position, View convertView, ViewGroup parent) {
-            View row = convertView != null ? convertView : buildCard();
-            RowHolder holder = (RowHolder) row.getTag();
-            Work work = works.get(position);
-
-            String title = plain(work.getTitle());
-            if (title.isEmpty()) {
-                title = getString(R.string.untitled);
-            }
-            holder.title.setText(title);
-            bindOptional(holder.creator, plain(work.getCreator()));
-
-            String detail = plain(work.getDetail());
-            String extension = plain(work.getExtension()).toUpperCase(Locale.ROOT);
-            String meta = detail.isEmpty() || extension.isEmpty()
-                    ? detail + extension
-                    : detail + getString(R.string.meta_separator) + extension;
-            bindOptional(holder.meta, meta);
-
-            holder.download.setTag(position);
-            holder.download.setContentDescription(getString(R.string.download_description, title));
-            return row;
-        }
-    }
-
-    /** Caps width (tablets, landscape) and lets the parent centre it. */
-    private static final class MaxWidthLinearLayout extends LinearLayout {
-        private final int maxWidth;
-
-        MaxWidthLinearLayout(Context context, int maxWidth) {
-            super(context);
-            this.maxWidth = maxWidth;
-        }
-
-        @Override
-        protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-            if (MeasureSpec.getSize(widthMeasureSpec) > maxWidth) {
-                widthMeasureSpec = MeasureSpec.makeMeasureSpec(maxWidth, MeasureSpec.EXACTLY);
-            }
-            super.onMeasure(widthMeasureSpec, heightMeasureSpec);
         }
     }
 }
