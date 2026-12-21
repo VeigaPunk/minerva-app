@@ -37,5 +37,4 @@
     <string name="download_preparing">Preparing download…</string>
     <string name="download_started">Download started · Downloads</string>
     <string name="download_unsupported">Couldn’t start this download. Check that Download Manager is enabled, or try another result.</string>
-    <string name="download_unavailable">Downloads unavailable. Check storage and that Download Manager is enabled, then retry.</string>
 </resources>

@@ -2,12 +2,9 @@
 <resources>
 
     <!-- Always dark: the OLED canvas does not follow the system light theme. -->
-    <style name="Base.Theme.MinervaApk" parent="android:Theme.Material.NoActionBar">
+    <style name="Theme.MinervaApk" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowLightNavigationBar">false</item>
-    </style>
-
-    <style name="Theme.MinervaApk" parent="Base.Theme.MinervaApk">
         <item name="android:windowBackground">@color/minerva_canvas</item>
         <item name="android:colorBackground">@color/minerva_canvas</item>
         <item name="android:colorPrimary">@color/minerva_canvas</item>

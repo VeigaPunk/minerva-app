@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- OLED: true-black canvas, grey hairlines, off-white type. values-night mirrors this file. -->
+    <!-- OLED: true-black canvas, grey hairlines, off-white type. -->
     <color name="minerva_canvas">#FF000000</color>
     <color name="minerva_surface">#FF0A0A0A</color>
     <color name="minerva_hairline">#FF272727</color>
