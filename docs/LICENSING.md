@@ -35,7 +35,8 @@ Copyright 2020 The JetBrains Mono Project Authors
 
 The bundled Regular and Medium font files are licensed under the SIL Open
 Font License, version 1.1. The full license text ships with the app at
-`app/src/main/res/raw/jetbrains_mono_license.txt`.
+`app/src/main/res/raw/jetbrains_mono_license.txt`. The bundled files are subsets: `tools/subset-fonts.py` removes
+the icon glyphs in Unicode's private use areas and keeps every other character.
 
 ## Wisdom Owl launcher artwork
 
