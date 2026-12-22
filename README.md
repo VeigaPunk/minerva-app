@@ -4,11 +4,11 @@
 
 No account. No sign-up. No AI assistant in the middle.
 
-**[Download minerva.apk](https://github.com/VeigaPunk/minerva-app/releases/latest/download/minerva.apk)** · Android 10+ · Internet permission only.
+**[Download minerva.apk](https://github.com/VeigaPunk/minerva-app/raw/downloads/minerva.apk)** · Android 10+ · Internet permission only.
 
 ## Install
 
-1. Download **minerva.apk** from the [latest release](https://github.com/VeigaPunk/minerva-app/releases/latest).
+1. Download **[minerva.apk](https://github.com/VeigaPunk/minerva-app/raw/downloads/minerva.apk)** ([checksum](https://github.com/VeigaPunk/minerva-app/tree/downloads)).
 2. Open the APK on your phone and allow installation from your browser or file manager if asked.
 3. Open **Minerva** and search.
 
