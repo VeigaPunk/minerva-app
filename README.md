@@ -1,4 +1,4 @@
-# Minerva 1.3.0 downloads
+# Minerva 1.3.1 downloads
 
 This branch holds the signed app only. The rest of the project is on [`main`](https://github.com/VeigaPunk/minerva-app).
 
