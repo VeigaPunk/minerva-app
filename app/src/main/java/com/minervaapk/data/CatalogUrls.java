@@ -10,7 +10,7 @@ import java.util.regex.Pattern;
 public final class CatalogUrls {
     /** A catalog origin: the exact HTTPS hosts it may redirect within, and how it is asked for data. */
     static final class Source {
-        static final String APP_AGENT = "MinervaAPK/1.3.0 (+https://github.com/VeigaPunk/minervaapk)";
+        static final String APP_AGENT = "MinervaAPK/1.3.1 (+https://github.com/VeigaPunk/minervaapk)";
         static final Source ARXIV = new Source("application/atom+xml", APP_AGENT, 20_000, 30_000, "arxiv.org", "export.arxiv.org");
         static final Source SEMANTIC_SCHOLAR = new Source("application/json", APP_AGENT, 20_000, 30_000, "api.semanticscholar.org");
 
@@ -67,7 +67,13 @@ public final class CatalogUrls {
         int end = bare.length();
         while (end > 0 && ".,;".indexOf(bare.charAt(end - 1)) >= 0) end--;
         bare = bare.substring(0, end);
-        return DOI.matcher(bare).matches() ? bare : null;
+        return bare.length() <= 256 && DOI.matcher(bare).matches() ? bare : null;
+    }
+
+    static String arxivId(String query) {
+        if (query == null) return null;
+        String id = stripPrefix(query, "arXiv:", "https://arxiv.org/abs/", "http://arxiv.org/abs/");
+        return ARXIV_ID.matcher(id).matches() ? id : null;
     }
 
     static URI papers(String query, String doi) {

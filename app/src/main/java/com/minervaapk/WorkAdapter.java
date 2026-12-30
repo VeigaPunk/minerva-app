@@ -1,5 +1,6 @@
 package com.minervaapk;
 
+import android.app.AlertDialog;
 import android.content.res.ColorStateList;
 import android.text.TextUtils;
 import android.view.Gravity;
@@ -9,6 +10,7 @@ import android.widget.BaseAdapter;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import com.minervaapk.data.Work;
@@ -61,7 +63,7 @@ final class WorkAdapter extends BaseAdapter {
 
     @Override
     public boolean isEnabled(int position) {
-        return false; // the card itself is not an action; its button is
+        return false; // ListView item clicks stay off; the card and its button handle their own taps
     }
 
     @Override
@@ -81,20 +83,22 @@ final class WorkAdapter extends BaseAdapter {
         String detail = plain(work.getDetail());
         String extension = plain(work.getExtension()).toUpperCase(Locale.ROOT);
         String separator = detail.isEmpty() || extension.isEmpty() ? "" : ui.context.getString(R.string.meta_separator);
-        Ui.bindOptional(holder.meta, detail + separator + extension);
+        Ui.bindOptional(holder.meta, extension + separator + detail);
 
-        bindAction(holder.action, stateOf.apply(work), title);
+        bindAction(holder, stateOf.apply(work), title);
         return row;
     }
 
-    private void bindAction(Button action, DownloadState state, String title) {
+    private void bindAction(RowHolder holder, DownloadState state, String title) {
+        Button action = holder.action;
         int label;
         int description;
         int icon = 0;
         switch (state) {
             case PREPARING:
-                label = R.string.download_preparing;
+                label = R.string.cancel;
                 description = R.string.download_preparing_description;
+                icon = R.drawable.ic_clear;
                 break;
             case RUNNING:
                 label = R.string.download_running;
@@ -116,12 +120,13 @@ final class WorkAdapter extends BaseAdapter {
                 icon = R.drawable.ic_download;
                 break;
         }
-        boolean busy = state == DownloadState.PREPARING || state == DownloadState.RUNNING;
+        boolean running = state == DownloadState.RUNNING;
+        holder.progress.setVisibility(state == DownloadState.PREPARING ? View.VISIBLE : View.GONE);
         action.setText(label);
         action.setContentDescription(ui.context.getString(description, title));
         action.setCompoundDrawablesRelativeWithIntrinsicBounds(icon, 0, 0, 0);
-        action.setEnabled(!busy);
-        action.setTextColor(ui.context.getColor(busy ? R.color.minerva_ink_muted : R.color.minerva_ink));
+        action.setEnabled(!running);
+        action.setTextColor(ui.context.getColor(running ? R.color.minerva_ink_muted : R.color.minerva_ink));
     }
 
     private View buildCard() {
@@ -160,6 +165,18 @@ final class WorkAdapter extends BaseAdapter {
                 ? new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
                 : new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
+        holder.progress = new ProgressBar(ui.context);
+        holder.progress.setIndeterminate(true);
+        holder.progress.setIndeterminateTintList(ColorStateList.valueOf(ui.context.getColor(R.color.minerva_ink_secondary)));
+        holder.progress.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        holder.progress.setMinWidth(0);
+        holder.progress.setMinHeight(0);
+        int spinnerSize = ui.px(R.dimen.minerva_spinner);
+        LinearLayout.LayoutParams progressParams = new LinearLayout.LayoutParams(spinnerSize, spinnerSize);
+        progressParams.setMarginStart(ui.px(R.dimen.minerva_small_gap));
+        holder.progress.setVisibility(View.GONE);
+        footer.addView(holder.progress, progressParams);
+
         holder.action = ui.tonalButton();
         holder.action.setCompoundDrawablePadding(ui.px(R.dimen.minerva_download_icon_gap));
         holder.action.setCompoundDrawableTintList(ColorStateList.valueOf(ui.context.getColor(R.color.minerva_ink)));
@@ -172,8 +189,27 @@ final class WorkAdapter extends BaseAdapter {
                 new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT),
                 ui.px(R.dimen.minerva_card_line_gap)));
 
+        // Truncated titles and author lists can be read in full by tapping the card.
+        card.setClickable(true);
+        card.setOnClickListener(v -> showDetails(holder.work));
         slot.setTag(holder);
         return slot;
+    }
+
+    private void showDetails(Work work) {
+        String title = plain(work.getTitle());
+        if (title.isEmpty()) title = ui.context.getString(R.string.untitled);
+        String detail = plain(work.getDetail());
+        String extension = plain(work.getExtension()).toUpperCase(Locale.ROOT);
+        String separator = detail.isEmpty() || extension.isEmpty() ? "" : ui.context.getString(R.string.meta_separator);
+        String meta = detail + separator + extension;
+        String creator = plain(work.getCreator());
+        String body = creator.isEmpty() ? meta : creator + (meta.isEmpty() ? "" : "\n") + meta;
+        AlertDialog.Builder builder = new AlertDialog.Builder(ui.context)
+                .setTitle(title)
+                .setPositiveButton(android.R.string.ok, null);
+        if (!body.isEmpty()) builder.setMessage(body);
+        builder.show();
     }
 
     private static String plain(String value) {
@@ -185,6 +221,7 @@ final class WorkAdapter extends BaseAdapter {
         TextView title;
         TextView creator;
         TextView meta;
+        ProgressBar progress;
         Button action;
     }
 }

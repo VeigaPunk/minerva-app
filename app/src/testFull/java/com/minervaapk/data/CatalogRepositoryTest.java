@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InterruptedIOException;
 import java.net.HttpURLConnection;
+import java.net.SocketTimeoutException;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -106,6 +107,66 @@ public class CatalogRepositoryTest {
         assertSame(repo.getSearchExecutor().submit(Thread::currentThread).get(2, TimeUnit.SECONDS), terms.thread);
         assertEquals(1, doi.deliveries);
         assertEquals(1, terms.deliveries);
+    }
+
+    @Test public void arxivIdsGoStraightToArxivWithoutFallback() throws Exception {
+        List<URI> requests = new ArrayList<>();
+        repo = new CatalogRepository(uri -> {
+            requests.add(uri);
+            if (uri.getHost().equals("export.arxiv.org")) return new Reply(uri, 200, EMPTY_ATOM);
+            throw new AssertionError("arXiv ID should not query " + uri);
+        });
+        String[] ids = {"1706.03762", "arXiv:1706.03762", "https://arxiv.org/abs/1706.03762", "9999.99999"};
+        for (String id : ids) {
+            Result result = new Result();
+            repo.search(Category.PAPERS, id, result);
+            result.await();
+            assertNull(result.error);
+            assertEquals(Collections.emptyList(), result.works);
+            assertEquals(Collections.singletonList(CatalogUrls.papers(id, null)),
+                    requests.subList(requests.size() - 1, requests.size()));
+        }
+        assertEquals(4, requests.size());
+    }
+
+    @Test public void blockedSciHubTopicProbesStopAfterTwoTimeoutsAndSearchArxiv() throws Exception {
+        StringBuilder items = new StringBuilder();
+        for (int i = 0; i < 8; i++) {
+            if (i > 0) items.append(',');
+            items.append("{\"DOI\":\"10.1/p").append(i).append("\",\"title\":[\"Paper ").append(i).append("\"]}");
+        }
+        String searchJson = "{\"message\":{\"items\":[" + items + "]}}";
+        List<URI> requests = new ArrayList<>();
+        repo = new CatalogRepository(uri -> {
+            requests.add(uri);
+            if (uri.getHost().equals("api.crossref.org")) return new Reply(uri, 200, searchJson);
+            if (uri.getHost().equals("sci.bban.top")) throw new SocketTimeoutException("blackholed");
+            return new Reply(uri, 200, EMPTY_ATOM);
+        });
+        Result result = new Result();
+        repo.search(Category.PAPERS, "graphene", result);
+        result.await();
+        assertNull(result.error);
+        assertEquals(Collections.emptyList(), result.works);
+        assertEquals(Arrays.asList(Crossref.searchUrl("graphene"), Mirrors.sciHubPdf("10.1/p0"),
+                Mirrors.sciHubPdf("10.1/p1"), CatalogUrls.papers("graphene", null)), requests);
+    }
+
+    @Test public void unreachableOpenAccessPdfServerIsNotReportedAsNoOpenPdf() throws Exception {
+        repo = new CatalogRepository(uri -> {
+            switch (uri.getHost()) {
+                case "sci.bban.top": return new Reply(uri, 404, "");
+                case "export.arxiv.org": return new Reply(uri, 200, EMPTY_ATOM);
+                case "api.semanticscholar.org":
+                    return new Reply(uri, 200, "{\"paperId\":\"abc\",\"title\":\"Paper\","
+                            + "\"openAccessPdf\":{\"url\":\"https://publisher.example/paper.pdf\",\"status\":\"GOLD\"}}");
+                default: return new Reply(uri, 503, "");
+            }
+        });
+        Result doi = new Result();
+        repo.search(Category.PAPERS, "10.1234/busy", doi);
+        doi.await();
+        assertEquals(CatalogRepository.PDF_UNAVAILABLE, doi.error);
     }
 
     @Test public void unreachableCrossrefStillSearchesArxiv() throws Exception {

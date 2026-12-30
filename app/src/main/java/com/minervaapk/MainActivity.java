@@ -9,7 +9,9 @@ import android.content.res.ColorStateList;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
 import android.text.Editable;
+import android.text.InputFilter;
 import android.text.TextWatcher;
+import android.util.Log;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
@@ -64,7 +66,9 @@ public final class MainActivity extends Activity {
     /** Below this window height (phone landscape, split screen) the state panel drops the owl. */
     private static final int COMPACT_HEIGHT_DP = 480;
 
-    private enum ScreenState { WELCOME, LOADING, RESULTS, EMPTY, ERROR }
+    private static final String TAG = "Minerva";
+
+    private enum ScreenState { WELCOME, LOADING, RESULTS, EMPTY, NO_OPEN_PDF, ERROR }
 
     private final ArrayList<Work> works = new ArrayList<>();
 
@@ -82,8 +86,14 @@ public final class MainActivity extends Activity {
     /** Bumped on every new search or cancel; callbacks carrying an older value are dropped. */
     private int searchGeneration;
     private boolean compactHeight;
+    private boolean headerCompact;
+    private boolean headerTiny;
 
     private View root;
+    private LinearLayout column;
+    private ScrollView headerScroll;
+    private View segmentsBar;
+    private TextView tagline;
     private TextView brand;
     private View howItWorks;
     private EditText queryField;
@@ -122,9 +132,14 @@ public final class MainActivity extends Activity {
 
         setContentView(buildScreen());
         int gutter = ui.px(R.dimen.minerva_gutter);
+        int topPad = ui.px(R.dimen.minerva_header_top);
         EdgeToEdge.install(getWindow(), root, bottom -> {
-            resultsList.setPadding(0, 0, 0, bottom + gutter);
-            stateScroll.setPadding(0, 0, 0, bottom);
+            // Lift the whole column (header included) above the keyboard or navigation bar, not only the list.
+            column.setPadding(gutter, topPad, gutter, bottom);
+            resultsList.setPadding(0, 0, 0, gutter);
+            stateScroll.setPadding(0, 0, 0, 0);
+            updateHeaderForSpace();
+            root.post(this::updateHeaderForSpace);
         });
         restore(savedInstanceState);
         queryField.addTextChangedListener(new QueryWatcher());
@@ -135,11 +150,11 @@ public final class MainActivity extends Activity {
     @Override
     protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
-        outState.putString(KEY_QUERY, queryField.getText().toString());
+        outState.putString(KEY_QUERY, limit(queryField.getText().toString(), 1024));
         outState.putString(KEY_CATEGORY, category.name());
         outState.putString(KEY_STATE, state.name());
-        outState.putString(KEY_SUBMITTED, submittedQuery);
-        outState.putString(KEY_ERROR, errorMessage);
+        outState.putString(KEY_SUBMITTED, limit(submittedQuery, 1024));
+        outState.putString(KEY_ERROR, limit(errorMessage, 1024));
         outState.putBundle(KEY_DOWNLOADS, downloads.save());
         if (state != ScreenState.RESULTS) {
             return;
@@ -263,7 +278,27 @@ public final class MainActivity extends Activity {
             return;
         }
         errorMessage = message == null ? "" : message.trim();
-        render(ScreenState.ERROR);
+        render(CatalogRepository.NO_OPEN_PDF.equals(errorMessage) ? ScreenState.NO_OPEN_PDF : ScreenState.ERROR);
+    }
+
+    /** Shows plain-language strings for known failures and keeps raw transport details in the log only. */
+    private String userFacingError(String raw) {
+        if (raw == null || raw.isEmpty()) {
+            return getString(R.string.error_fallback);
+        }
+        Log.d(TAG, "Search failed: " + raw);
+        if (CatalogRepository.PDF_UNAVAILABLE.equals(raw)) return getString(R.string.download_unavailable);
+        if ("Enter a search term.".equals(raw)) return getString(R.string.empty_query);
+        if ("Use a search term of 512 characters or fewer.".equals(raw)) return getString(R.string.error_query_long);
+        if ("Choose Books or Papers.".equals(raw)) return getString(R.string.error_choose_category);
+        if (raw.contains("too many requests")) return getString(R.string.error_busy);
+        if (raw.contains("took too long")) return getString(R.string.error_timeout);
+        if (raw.contains("Could not reach")) return getString(R.string.error_unreachable);
+        if (raw.contains("HTTP ")) return getString(R.string.error_service);
+        if (raw.contains("redirect") || raw.contains("unreadable")) return getString(R.string.error_bad_response);
+        if (raw.contains("too large")) return getString(R.string.error_too_large);
+        Log.w(TAG, "Unmapped search failure: " + raw);
+        return getString(R.string.error_fallback);
     }
 
     private void selectCategory(Category next) {
@@ -330,6 +365,9 @@ public final class MainActivity extends Activity {
             case NOT_STARTED:
                 showToast(getString(R.string.download_unsupported), Toast.LENGTH_LONG);
                 break;
+            case UNAVAILABLE:
+                showToast(getString(R.string.download_unavailable), Toast.LENGTH_LONG);
+                break;
             case FAILED:
                 // In the background Download Manager's own notification says so; the button does here.
                 if (hasWindowFocus()) {
@@ -354,10 +392,7 @@ public final class MainActivity extends Activity {
     private void render(ScreenState next) {
         state = next;
         back.setEnabled(next != ScreenState.WELCOME);
-        // A short window has room for the name and the explanation, or for results, not both.
-        boolean showIntro = !compactHeight || next == ScreenState.WELCOME;
-        brand.setVisibility(showIntro ? View.VISIBLE : View.GONE);
-        howItWorks.setVisibility(showIntro ? View.VISIBLE : View.GONE);
+        applyHeaderChrome();
         boolean showList = next == ScreenState.RESULTS;
         resultsList.setVisibility(showList ? View.VISIBLE : View.GONE);
         stateScroll.setVisibility(showList ? View.GONE : View.VISIBLE);
@@ -386,9 +421,11 @@ public final class MainActivity extends Activity {
                         getString(books ? R.string.empty_body_books : R.string.empty_body_papers, submittedQuery),
                         null);
                 break;
+            case NO_OPEN_PDF:
+                setStateText(getString(R.string.empty_title), CatalogRepository.NO_OPEN_PDF, null);
+                break;
             case ERROR:
-                setStateText(getString(R.string.error_title),
-                        errorMessage.isEmpty() ? getString(R.string.error_fallback) : errorMessage, null);
+                setStateText(getString(R.string.error_title), userFacingError(errorMessage), null);
                 break;
             default:
                 break;
@@ -410,6 +447,55 @@ public final class MainActivity extends Activity {
         Ui.bindOptional(stateHint, hint);
     }
 
+    private void applyHeaderChrome() {
+        // A short window has room for the name and the explanation, or for results, not both.
+        boolean showIntro = (!compactHeight || state == ScreenState.WELCOME) && !headerCompact;
+        brand.setVisibility(showIntro ? View.VISIBLE : View.GONE);
+        howItWorks.setVisibility(showIntro ? View.VISIBLE : View.GONE);
+        tagline.setVisibility(!compactHeight && !headerCompact ? View.VISIBLE : View.GONE);
+        helperText.setVisibility(headerCompact && !helperShowsError ? View.GONE : View.VISIBLE);
+        segmentsBar.setVisibility(headerTiny ? View.GONE : View.VISIBLE);
+    }
+
+    /**
+     * Keeps the search bar reachable above the keyboard and in short windows. Tight space drops the
+     * secondary header lines; tiny space also drops the segments and gives the header a bounded
+     * height, since a WRAP_CONTENT ScrollView in a weighted column never gets room to scroll.
+     */
+    private void updateHeaderForSpace() {
+        if (column == null || headerScroll == null || column.getHeight() == 0) {
+            return;
+        }
+        int unit = ui.px(R.dimen.minerva_search_height);
+        int available = column.getHeight() - column.getPaddingTop() - column.getPaddingBottom()
+                - ui.px(R.dimen.minerva_section_gap);
+        boolean compact = available < 5 * unit;
+        boolean tiny = available < 3 * unit;
+        if (compact != headerCompact || tiny != headerTiny) {
+            headerCompact = compact;
+            headerTiny = tiny;
+            applyHeaderChrome();
+        }
+        LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) headerScroll.getLayoutParams();
+        int targetHeight = tiny ? Math.max(unit, available) : ViewGroup.LayoutParams.WRAP_CONTENT;
+        if (params.height != targetHeight) {
+            params.height = targetHeight;
+            headerScroll.setLayoutParams(params);
+        }
+        if (headerCompact) {
+            headerScroll.post(() -> {
+                if (headerScroll.getHeight() == 0) return;
+                int[] field = new int[2];
+                int[] scroll = new int[2];
+                queryField.getLocationInWindow(field);
+                headerScroll.getLocationInWindow(scroll);
+                int fieldTop = field[1] - scroll[1] + headerScroll.getScrollY();
+                int target = fieldTop - Math.max(0, (headerScroll.getHeight() - queryField.getHeight()) / 2);
+                headerScroll.scrollTo(0, Math.max(0, target));
+            });
+        }
+    }
+
     private void updateCategoryViews() {
         boolean books = category == Category.BOOKS;
         styleSegment(booksSegment, books);
@@ -427,6 +513,7 @@ public final class MainActivity extends Activity {
 
     private void showHelper(boolean emptyQueryError) {
         helperShowsError = emptyQueryError;
+        helperText.setVisibility(headerCompact && !emptyQueryError ? View.GONE : View.VISIBLE);
         if (emptyQueryError) {
             helperText.setText(R.string.empty_query);
             helperText.setTextAppearance(R.style.TextAppearance_Minerva_Helper_Error);
@@ -468,7 +555,7 @@ public final class MainActivity extends Activity {
         category = parseCategory(saved.getString(KEY_CATEGORY));
         String query = saved.getString(KEY_QUERY, "");
         queryField.setText(query);
-        queryField.setSelection(query.length());
+        queryField.setSelection(queryField.getText().length());
         updateClearButton();
         submittedQuery = saved.getString(KEY_SUBMITTED, "");
         errorMessage = saved.getString(KEY_ERROR, "");
@@ -495,6 +582,9 @@ public final class MainActivity extends Activity {
                     saved.getInt(KEY_SCROLL_OFFSET, 0));
             return;
         }
+        if (restored == ScreenState.ERROR && CatalogRepository.NO_OPEN_PDF.equals(errorMessage)) {
+            restored = ScreenState.NO_OPEN_PDF;
+        }
         render(restored);
     }
 
@@ -519,6 +609,10 @@ public final class MainActivity extends Activity {
         }
     }
 
+    private static String limit(String value, int max) {
+        return value == null ? "" : value.substring(0, Math.min(value.length(), max));
+    }
+
     private static ScreenState parseState(String name) {
         try {
             return name == null ? ScreenState.WELCOME : ScreenState.valueOf(name);
@@ -539,40 +633,53 @@ public final class MainActivity extends Activity {
         screen.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         root = screen;
 
-        LinearLayout column = new MaxWidthLinearLayout(this, ui.px(R.dimen.minerva_content_max_width));
+        column = new MaxWidthLinearLayout(this, ui.px(R.dimen.minerva_content_max_width));
         column.setOrientation(LinearLayout.VERTICAL);
         int gutter = ui.px(R.dimen.minerva_gutter);
         column.setPadding(gutter, ui.px(R.dimen.minerva_header_top), gutter, 0);
+        column.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+            if (bottom - top != oldBottom - oldTop) updateHeaderForSpace();
+        });
         screen.addView(column, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT,
                 Gravity.CENTER_HORIZONTAL));
 
+        headerScroll = new ScrollView(this);
+        headerScroll.setVerticalScrollBarEnabled(false);
+        LinearLayout headerContent = new LinearLayout(this);
+        headerContent.setOrientation(LinearLayout.VERTICAL);
+        headerScroll.addView(headerContent, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        column.addView(headerScroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
         brand = ui.text(R.style.TextAppearance_Minerva_Brand);
         brand.setText(R.string.app_name);
         brand.setAccessibilityHeading(true);
-        column.addView(brand);
+        headerContent.addView(brand);
 
-        TextView tagline = ui.text(R.style.TextAppearance_Minerva_Subtitle);
+        tagline = ui.text(R.style.TextAppearance_Minerva_Subtitle);
         tagline.setText(R.string.tagline);
         // Short windows keep their height for results; the how-it-works row below still explains the app.
         tagline.setVisibility(compactHeight ? View.GONE : View.VISIBLE);
-        column.addView(tagline, Ui.marginTop(Ui.wrap(), ui.px(R.dimen.minerva_tagline_gap)));
+        headerContent.addView(tagline, Ui.marginTop(Ui.wrap(), ui.px(R.dimen.minerva_tagline_gap)));
 
-        column.addView(buildSegments(), Ui.marginTop(
+        segmentsBar = buildSegments();
+        headerContent.addView(segmentsBar, Ui.marginTop(
                 new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ui.px(R.dimen.minerva_segment_height)),
                 ui.px(R.dimen.minerva_section_gap)));
 
-        column.addView(buildSearchBar(), Ui.marginTop(
+        headerContent.addView(buildSearchBar(), Ui.marginTop(
                 new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ui.px(R.dimen.minerva_search_height)),
                 ui.px(R.dimen.minerva_search_gap)));
 
         helperText = ui.text(R.style.TextAppearance_Minerva_Helper);
         helperText.setPaddingRelative(ui.px(R.dimen.minerva_helper_padding_start), 0, 0, 0);
         helperText.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        column.addView(helperText, Ui.marginTop(Ui.wrap(), ui.px(R.dimen.minerva_small_gap)));
+        headerContent.addView(helperText, Ui.marginTop(Ui.wrap(), ui.px(R.dimen.minerva_small_gap)));
 
         howItWorks = buildHowItWorks();
-        column.addView(howItWorks, Ui.marginTop(
+        headerContent.addView(howItWorks, Ui.marginTop(
                 new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT),
                 ui.px(R.dimen.minerva_how_gap)));
 
@@ -652,6 +759,7 @@ public final class MainActivity extends Activity {
         queryField.setInputType(EditorInfo.TYPE_CLASS_TEXT);
         queryField.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
         queryField.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
+        queryField.setFilters(new InputFilter[]{new InputFilter.LengthFilter(1024)});
         queryField.setSaveEnabled(false); // restored explicitly from the instance bundle
         queryField.setPaddingRelative(ui.px(R.dimen.minerva_input_padding_start), 0, ui.px(R.dimen.minerva_small_gap), 0);
         queryField.setOnEditorActionListener((v, actionId, event) -> {

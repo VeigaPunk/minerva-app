@@ -21,7 +21,8 @@ import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
 public final class CatalogRepository {
-    static final String NO_OPEN_PDF = "No open-access PDF was found for this DOI.";
+    public static final String NO_OPEN_PDF = "No open-access PDF was found for this DOI.";
+    public static final String PDF_UNAVAILABLE = "Couldn’t check the PDF with its server. Check your connection and try again.";
     static final int RESPONSE_LIMIT = 2 * 1024 * 1024;
     private final ThreadPoolExecutor executor = new ThreadPoolExecutor(1, 1, 0L, TimeUnit.MILLISECONDS,
             new LinkedBlockingQueue<>(), task -> new Thread(task, "Minerva catalog"));
@@ -156,12 +157,12 @@ public final class CatalogRepository {
         connection.disconnect();
     }
 
-    /** Whether a result's PDF link really serves a PDF; the probe is cancelled with this search. */
-    boolean servesPdf(long ticket, String url) throws InterruptedIOException {
+    /** How a result's PDF link responds; the probe is cancelled with this search. */
+    PdfProbe.Result probePdf(long ticket, String url) throws InterruptedIOException {
         return new PdfProbe(new PdfProbe.Connections() {
             @Override public HttpURLConnection open(URI uri) throws IOException { return track(ticket, connections.open(uri)); }
             @Override public void release(HttpURLConnection connection) { CatalogRepository.this.release(connection); }
-        }).isPdf(url);
+        }).probe(url);
     }
 
     static boolean isRedirect(int status) {
