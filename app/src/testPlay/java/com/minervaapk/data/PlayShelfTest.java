@@ -196,6 +196,20 @@ public class PlayShelfTest {
         assertEquals(URI.create(article), requests.get(requests.size() - 1));
     }
 
+    @Test public void unreachableOpenAccessPdfServerIsNotReportedAsNoOpenPdf() throws Exception {
+        repo = new CatalogRepository(uri -> {
+            switch (uri.getHost()) {
+                case "export.arxiv.org": return new Reply(uri, 200, EMPTY_ATOM);
+                case "api.semanticscholar.org": return semanticScholar(uri, "https://publisher.example/paper.pdf");
+                default: return new Reply(uri, 503, "");
+            }
+        });
+        Result doi = new Result();
+        repo.search(Category.PAPERS, "10.1371/journal.pone.0000308", doi);
+        doi.await();
+        assertEquals(CatalogRepository.PDF_UNAVAILABLE, doi.error);
+    }
+
     @Test public void openAccessLinkServingAPdfIsKept() throws Exception {
         String pdfUrl = "https://europepmc.org/articles/PMC1817752?pdf=render";
         byte[] pdf = PdfProbeTest.fixture("arxiv-1706.03762-head.pdf");

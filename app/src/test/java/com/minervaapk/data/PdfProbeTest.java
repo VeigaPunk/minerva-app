@@ -7,6 +7,7 @@ import org.junit.Test;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InterruptedIOException;
 import java.net.HttpURLConnection;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
@@ -119,5 +120,44 @@ public class PdfProbeTest {
         assertFalse(new PdfProbe(web).isPdf("not a url"));
         PdfProbe broken = new PdfProbe(uri -> { throw new IOException("offline"); });
         assertFalse(broken.isPdf(ARXIV));
+    }
+
+    @Test public void probeTellsUnreachableServersApartFromMissingOrNonPdfLinks() throws Exception {
+        Web web = new Web();
+        String pdfUrl = "https://arxiv.org/pdf/1706.03762";
+        String htmlUrl = "https://example.org/landing";
+        String missing = "https://example.org/missing";
+        web.replies.put(pdfUrl, new Reply(URI.create(pdfUrl), 206, fixture("arxiv-1706.03762-head.pdf")));
+        web.replies.put(htmlUrl, new Reply(URI.create(htmlUrl), 200, fixture("plos-landing-head.html")));
+        PdfProbe probe = new PdfProbe(web);
+        assertEquals(PdfProbe.Result.PDF, probe.probe(pdfUrl));
+        assertEquals(PdfProbe.Result.NOT_PDF, probe.probe(htmlUrl));
+        assertEquals(PdfProbe.Result.NOT_PDF, probe.probe(missing));
+
+        for (int status : new int[]{403, 429, 500, 503}) {
+            web.replies.put(pdfUrl, new Reply(URI.create(pdfUrl), status, new byte[0]));
+            assertEquals("HTTP " + status, PdfProbe.Result.UNAVAILABLE, probe.probe(pdfUrl));
+            assertFalse(probe.isPdf(pdfUrl));
+        }
+        PdfProbe timingOut = new PdfProbe(uri -> { throw new java.net.SocketTimeoutException("timed out"); });
+        assertEquals(PdfProbe.Result.UNAVAILABLE, timingOut.probe(ARXIV));
+        assertFalse(timingOut.isPdf(ARXIV));
+        assertEquals(PdfProbe.Result.UNAVAILABLE,
+                new PdfProbe(uri -> { throw new IOException("offline"); }).probe(ARXIV));
+    }
+
+    @Test public void probeDeadlineStopsWorkAndCapsSocketTimeouts() throws Exception {
+        Web web = new Web();
+        PdfProbe probe = new PdfProbe(web);
+        long expired = System.currentTimeMillis() - 1_000L;
+        assertThrows(InterruptedIOException.class, () -> probe.probe(ARXIV, expired));
+        assertTrue(web.requests.isEmpty());
+
+        Reply missing = new Reply(URI.create(ARXIV), 404, new byte[0]);
+        web.replies.put(ARXIV, missing);
+        long deadline = System.currentTimeMillis() + 4_000L;
+        assertEquals(PdfProbe.Result.NOT_PDF, probe.probe(ARXIV, deadline));
+        assertTrue("connect timeout capped by deadline", missing.getConnectTimeout() <= 4_000);
+        assertTrue("connect timeout positive", missing.getConnectTimeout() > 0);
     }
 }

@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.3.1 — 2026-12-30
+
+- Finished and running downloads are remembered after the app is closed, so a result offers **Open** again instead of a second copy.
+- Up to three downloads are prepared at the same time. Preparing shows a spinner, takes at most 45 seconds and stops when you tap **Cancel**.
+- Tapping a result shows its full title, authors and details.
+- The format comes first in a result's details, so it is no longer cut off on narrow screens or at large text sizes.
+- Searching an arXiv ID goes straight to arXiv.
+- The search bar stays above the keyboard and can be reached by scrolling in landscape, split screen and short windows.
+- Errors use plain words, and connection problems are told apart from a paper that has no free PDF.
+
 ## 1.3.0 — 2026-12-21
 
 - Much smaller APK: the bundled fonts leave out icon glyphs the app never used, and release builds are shrunk.

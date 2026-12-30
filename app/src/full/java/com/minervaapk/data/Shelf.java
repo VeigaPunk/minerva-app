@@ -6,15 +6,18 @@ import org.xmlpull.v1.XmlPullParserException;
 import java.io.IOException;
 import java.io.InterruptedIOException;
 import java.net.HttpURLConnection;
+import java.net.SocketTimeoutException;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 
-/** Sideload search order: LibGen then Gutenberg for books; Sci-Hub, arXiv, then Semantic Scholar for papers. */
+/** Sideload search order: LibGen then Gutenberg for books; arXiv IDs direct, otherwise Sci-Hub, arXiv, Semantic Scholar. */
 final class Shelf {
     private static final int PAPER_LIMIT = 8;
+    private static final long TOPIC_SCIHUB_BUDGET_MS = 20_000L;
+    private static final int TOPIC_TIMEOUT_LIMIT = 2;
     private final CatalogRepository repo;
 
     Shelf(CatalogRepository repo) { this.repo = repo; }
@@ -33,9 +36,12 @@ final class Shelf {
         return repo.fetch(ticket, Gutendex.search(term), Gutendex.SOURCE, Gutendex::books);
     }
 
-    /** Sci-Hub first (Crossref supplies metadata), then arXiv, then Semantic Scholar for DOIs. */
+    /** arXiv IDs go straight to arXiv; other papers try Sci-Hub, then arXiv, then Semantic Scholar for DOIs. */
     List<Work> papers(long ticket, String term) throws IOException, JSONException, XmlPullParserException {
         String doi = CatalogUrls.doi(term);
+        if (doi == null && CatalogUrls.arxivId(term) != null) {
+            return repo.fetch(ticket, CatalogUrls.papers(term, null), CatalogUrls.Source.ARXIV, ArxivFeed::read);
+        }
         if (doi != null) {
             URI sciHub;
             try {
@@ -59,9 +65,10 @@ final class Shelf {
                 works = repo.fetch(ticket, CatalogUrls.semanticScholar(doi), CatalogUrls.Source.SEMANTIC_SCHOLAR,
                         CatalogJson::semanticScholar);
                 // Semantic Scholar's open-access link can be a publisher landing page, not a PDF.
-                if (works.isEmpty() || !repo.servesPdf(ticket, works.get(0).getDownloadUrl())) {
-                    throw new CatalogRepository.Notice(CatalogRepository.NO_OPEN_PDF);
-                }
+                if (works.isEmpty()) throw new CatalogRepository.Notice(CatalogRepository.NO_OPEN_PDF);
+                PdfProbe.Result probe = repo.probePdf(ticket, works.get(0).getDownloadUrl());
+                if (probe == PdfProbe.Result.UNAVAILABLE) throw new CatalogRepository.Notice(CatalogRepository.PDF_UNAVAILABLE);
+                if (probe != PdfProbe.Result.PDF) throw new CatalogRepository.Notice(CatalogRepository.NO_OPEN_PDF);
             }
             return works;
         }
@@ -73,15 +80,22 @@ final class Shelf {
             candidates = Collections.emptyList();
         }
         List<Work> hits = new ArrayList<>(Math.min(candidates.size(), PAPER_LIMIT));
+        long deadline = System.currentTimeMillis() + TOPIC_SCIHUB_BUDGET_MS;
+        int timeouts = 0;
         for (Work candidate : candidates) {
-            if (hits.size() == PAPER_LIMIT) break;
+            // A blocked Sci-Hub host times out repeatedly; give up early so arXiv can answer.
+            if (hits.size() == PAPER_LIMIT || timeouts >= TOPIC_TIMEOUT_LIMIT || System.currentTimeMillis() >= deadline) break;
             URI pdf;
             try {
                 pdf = URI.create(candidate.getDownloadUrl());
             } catch (IllegalArgumentException invalid) {
                 continue;
             }
-            if (hasPdf(ticket, pdf)) hits.add(candidate);
+            try {
+                if (hasPdf(ticket, pdf, deadline)) hits.add(candidate);
+            } catch (SocketTimeoutException timeout) {
+                timeouts++;
+            }
         }
         if (!hits.isEmpty()) return hits;
         return repo.fetch(ticket, CatalogUrls.papers(term, null), CatalogUrls.Source.ARXIV, ArxivFeed::read);
@@ -90,12 +104,24 @@ final class Shelf {
     /** Probes a Sci-Hub PDF URL without reading its body. Provider failures are a miss; cancellation is rethrown. */
     private boolean hasPdf(long ticket, URI uri) throws InterruptedIOException {
         try {
+            return hasPdf(ticket, uri, 0L);
+        } catch (SocketTimeoutException timeout) {
+            return false;
+        }
+    }
+
+    /** Same probe under a wall-clock budget (0 means none); timeouts are thrown so callers can stop retrying. */
+    private boolean hasPdf(long ticket, URI uri, long deadline) throws InterruptedIOException {
+        try {
             for (int redirects = 0; ; redirects++) {
-                if (!CatalogUrls.allowedRedirect(uri, Mirrors.SCI_HUB)) return false;
+                long remaining = deadline > 0 ? deadline - System.currentTimeMillis() : 8_000L;
+                if (remaining <= 0 || !CatalogUrls.allowedRedirect(uri, Mirrors.SCI_HUB)) return false;
                 HttpURLConnection connection = repo.open(ticket, uri, Mirrors.SCI_HUB);
                 try {
-                    connection.setConnectTimeout(8_000);
-                    connection.setReadTimeout(12_000);
+                    connection.setConnectTimeout((int) Math.min(8_000L, remaining));
+                    long readRemaining = deadline > 0 ? deadline - System.currentTimeMillis() : 12_000L;
+                    if (readRemaining <= 0) return false;
+                    connection.setReadTimeout((int) Math.min(12_000L, readRemaining));
                     int status = connection.getResponseCode();
                     if (CatalogRepository.isRedirect(status)) {
                         String location = connection.getHeaderField("Location");
@@ -110,6 +136,9 @@ final class Shelf {
                     repo.release(connection);
                 }
             }
+        } catch (SocketTimeoutException timeout) {
+            repo.rethrowIfCancelled(ticket, timeout);
+            throw timeout;
         } catch (IOException | RuntimeException failure) {
             repo.rethrowIfCancelled(ticket, failure);
             return false;

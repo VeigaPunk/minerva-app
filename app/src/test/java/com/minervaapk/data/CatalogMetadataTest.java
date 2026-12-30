@@ -32,6 +32,29 @@ public class CatalogMetadataTest {
 
     private static URI papers(String query) { return CatalogUrls.papers(query, CatalogUrls.doi(query)); }
 
+    @Test public void arxivIdsAreRecognizedAndSavedFieldsAreBounded() {
+        assertEquals("1706.03762", CatalogUrls.arxivId("1706.03762"));
+        assertEquals("1706.03762", CatalogUrls.arxivId("arXiv:1706.03762"));
+        assertEquals("1706.03762", CatalogUrls.arxivId("https://arxiv.org/abs/1706.03762"));
+        assertEquals("1706.03762v2", CatalogUrls.arxivId("http://arxiv.org/abs/1706.03762v2"));
+        assertEquals("hep-th/9901001", CatalogUrls.arxivId("hep-th/9901001"));
+        assertNull(CatalogUrls.arxivId("attention is all you need"));
+        assertNull(CatalogUrls.arxivId("10.1234/abc"));
+        assertNull(CatalogUrls.arxivId(null));
+        assertNull(CatalogUrls.doi("10.1234/" + "a".repeat(300)));
+
+        Work bounded = new Work("id".repeat(3000), "t".repeat(600), "c".repeat(1200),
+                "d".repeat(100), "https://example.org/" + "x".repeat(5000), "pdf");
+        assertEquals(4096, bounded.getId().length());
+        assertEquals(500, bounded.getTitle().length());
+        assertEquals(1000, bounded.getCreator().length());
+        assertEquals(64, bounded.getDetail().length());
+        assertEquals(4096, bounded.getDownloadUrl().length());
+        Work nullable = new Work("id", "title", null, null, null, null);
+        assertNull(nullable.getCreator());
+        assertNull(nullable.getDownloadUrl());
+    }
+
     @Test public void redirectOriginsAreScopedAndNeverDowngraded() {
         for (String host : new String[] {"arxiv.org", "export.arxiv.org"}) {
             assertTrue(CatalogUrls.allowedRedirect(URI.create("https://" + host + "/x"), CatalogUrls.Source.ARXIV));

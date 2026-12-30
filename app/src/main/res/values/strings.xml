@@ -23,6 +23,14 @@
 
     <string name="error_title">Search didn’t finish</string>
     <string name="error_fallback">Check your connection and try again.</string>
+    <string name="error_busy">Too many searches right now. Try again later.</string>
+    <string name="error_timeout">The search took too long. Check your connection and try again.</string>
+    <string name="error_unreachable">Couldn’t connect to the search service. Check your connection and try again.</string>
+    <string name="error_service">The search service couldn’t complete the search. Try again later.</string>
+    <string name="error_bad_response">The search results couldn’t be read. Try again later.</string>
+    <string name="error_too_large">Too many results came back. Try a more specific search.</string>
+    <string name="error_query_long">Use a search term of 512 characters or fewer.</string>
+    <string name="error_choose_category">Choose Books or Papers.</string>
     <string name="retry">Try again</string>
 
     <string name="results_label">Results</string>
@@ -35,14 +43,15 @@
     <string name="meta_separator">\u0020·\u0020</string>
     <string name="download">Download</string>
     <string name="download_description">Download %1$s</string>
-    <string name="download_preparing">Preparing…</string>
-    <string name="download_preparing_description">Preparing %1$s</string>
+    <string name="cancel">Cancel</string>
+    <string name="download_preparing_description">Cancel preparing %1$s</string>
     <string name="download_running">Downloading…</string>
     <string name="download_running_description">Downloading %1$s</string>
     <string name="download_retry_description">Try downloading %1$s again</string>
     <string name="download_started">Download started. It will be saved in Downloads.</string>
     <string name="download_failed">A download didn’t finish. Try it again, or choose another result.</string>
-    <string name="download_unsupported">Couldn’t start this download. Check that Download Manager is enabled, or try another result.</string>
+    <string name="download_unsupported">Couldn’t start this download. Check your connection and that Download Manager is enabled, or try another result.</string>
+    <string name="download_unavailable">Couldn’t reach the file server. Check your connection and try again.</string>
 
     <string name="open">Open</string>
     <string name="open_description">Open %1$s</string>
